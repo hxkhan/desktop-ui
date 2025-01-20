@@ -74,6 +74,7 @@ text = "Toggle Button"
 
 [node name="HSlider" type="HSlider" parent="PanelContainer/MarginContainer/VBox"]
 layout_mode = 2
+value = 25.0
 
 [node name="Check Button" type="HBoxContainer" parent="PanelContainer/MarginContainer/VBox"]
 layout_mode = 2
