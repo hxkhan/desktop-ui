@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=30 format=3 uid="uid://bcibt73qths3v"]
+[gd_resource type="Theme" load_steps=37 format=3 uid="uid://bcibt73qths3v"]
 
 [ext_resource type="Texture2D" uid="uid://bs7c57ctlafhn" path="res://assets/ticked-box.png" id="1_05tig"]
 [ext_resource type="FontFile" uid="uid://co60boffalxgo" path="res://SF-PRO-DISPLAY-REGULAR.OTF" id="1_e1x85"]
@@ -8,6 +8,21 @@
 [ext_resource type="Texture2D" uid="uid://gm8lfjbw86m0" path="res://assets/unticked-radio.png" id="3_yin2u"]
 [ext_resource type="Texture2D" uid="uid://drwt84jcwlkfh" path="res://assets/unchecked.png" id="4_yin2u"]
 [ext_resource type="Texture2D" uid="uid://bq04y3sftxd0" path="res://assets/grabber.png" id="7_yin2u"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_wdt2l"]
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 8.0
+bg_color = Color(0.716296, 0.716296, 0.716296, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxFlat_button_focus"]
 
@@ -141,6 +156,10 @@ corner_radius_bottom_left = 8
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mihib"]
 bg_color = Color(0.968627, 0.968627, 0.968627, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
 corner_radius_top_left = 8
 corner_radius_top_right = 8
 corner_radius_bottom_right = 8
@@ -160,13 +179,58 @@ border_width_right = 1
 border_width_bottom = 1
 border_color = Color(0.85098, 0.85098, 0.85098, 1)
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_6cw85"]
+bg_color = Color(0.968627, 0.968627, 0.968627, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.85098, 0.85098, 0.85098, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_504p6"]
+content_margin_left = 16.0
+content_margin_top = 5.0
+content_margin_right = 16.0
+content_margin_bottom = 5.0
+bg_color = Color(0.717647, 0.717647, 0.717647, 1)
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_howt0"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_n3ikw"]
+content_margin_left = 16.0
+content_margin_top = 5.0
+content_margin_right = 16.0
+content_margin_bottom = 5.0
+bg_color = Color(0.921569, 0.921569, 0.921569, 1)
+border_width_top = 2
+border_color = Color(0, 0.478431, 1, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mworl"]
+content_margin_left = 16.0
+content_margin_top = 5.0
+content_margin_right = 16.0
+content_margin_bottom = 5.0
+bg_color = Color(0.921569, 0.921569, 0.921569, 1)
+border_width_top = 2
+border_color = Color(0, 0.4, 0.901961, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ndmpe"]
+content_margin_left = 16.0
+content_margin_top = 5.0
+content_margin_right = 16.0
+content_margin_bottom = 5.0
+bg_color = Color(0.968627, 0.968627, 0.968627, 1)
+border_width_top = 2
+
 [resource]
 default_font = ExtResource("1_e1x85")
 Button/colors/font_color = Color(0.1, 0.1, 0.1, 1)
+Button/colors/font_disabled_color = Color(1, 1, 1, 1)
 Button/colors/font_focus_color = Color(0.1, 0.1, 0.1, 1)
 Button/colors/font_hover_color = Color(0, 0.478, 1, 1)
 Button/colors/font_hover_pressed_color = Color(0, 0.478431, 1, 1)
 Button/colors/font_pressed_color = Color(0, 0.4, 0.9, 1)
+Button/styles/disabled = SubResource("StyleBoxFlat_wdt2l")
 Button/styles/focus = SubResource("StyleBoxFlat_button_focus")
 Button/styles/hover = SubResource("StyleBoxFlat_button_hover")
 Button/styles/hover_pressed = SubResource("StyleBoxFlat_e1x85")
@@ -210,3 +274,13 @@ PopupMenu/icons/radio_unchecked = ExtResource("3_yin2u")
 PopupMenu/icons/unchecked = ExtResource("2_1rmny")
 PopupMenu/styles/hover = SubResource("StyleBoxFlat_ttqs8")
 PopupMenu/styles/panel = SubResource("StyleBoxFlat_yin2u")
+TabContainer/colors/font_disabled_color = Color(1, 1, 1, 1)
+TabContainer/colors/font_hovered_color = Color(0.101961, 0.101961, 0.101961, 1)
+TabContainer/colors/font_selected_color = Color(0, 0.4, 0.901961, 1)
+TabContainer/colors/font_unselected_color = Color(0.101961, 0.101961, 0.101961, 1)
+TabContainer/styles/panel = SubResource("StyleBoxFlat_6cw85")
+TabContainer/styles/tab_disabled = SubResource("StyleBoxFlat_504p6")
+TabContainer/styles/tab_focus = SubResource("StyleBoxEmpty_howt0")
+TabContainer/styles/tab_hovered = SubResource("StyleBoxFlat_n3ikw")
+TabContainer/styles/tab_selected = SubResource("StyleBoxFlat_mworl")
+TabContainer/styles/tab_unselected = SubResource("StyleBoxFlat_ndmpe")

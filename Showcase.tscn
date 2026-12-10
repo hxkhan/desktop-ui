@@ -45,7 +45,6 @@ theme_override_constants/margin_bottom = 15
 
 [node name="VBox" type="VBoxContainer" parent="PanelContainer/MarginContainer"]
 layout_mode = 2
-theme = ExtResource("1_agrwd")
 
 [node name="LineEdit" type="LineEdit" parent="PanelContainer/MarginContainer/VBox"]
 layout_mode = 2
@@ -71,6 +70,11 @@ text = "Button"
 layout_mode = 2
 toggle_mode = true
 text = "Toggle Button"
+
+[node name="Disabled Button" type="Button" parent="PanelContainer/MarginContainer/VBox"]
+layout_mode = 2
+disabled = true
+text = "Disabled Button"
 
 [node name="HSlider" type="HSlider" parent="PanelContainer/MarginContainer/VBox"]
 layout_mode = 2
