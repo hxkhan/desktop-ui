@@ -1,7 +1,89 @@
 # desktop-ui
- 
-Basic Godot desktop theme inspired by iOS/MacOS.
 
-![Showcase](Showcase.png)
+A showcase of desktop themes for Godot 4. Each theme styles every built-in
+control and comes in a light and a dark variant.
 
-NOTE: Still work in progress. Many nodes need to be overwritten in `theme.tres`. Feel free to contribute!
+| Theme | Files | Look |
+| --- | --- | --- |
+| **macOS 27** | `themes/macos27_light.tres`, `themes/macos27_dark.tres` | macOS 27 "Golden Gate": capsule controls, glass toolbar buttons, edge-to-edge sidebar, 13px type |
+| **Windows 11** | `themes/fluent_light.tres`, `themes/fluent_dark.tres` | Fluent 2 / WinUI 3: Mica window, 4px corners, bordered controls, accent underlines, system Segoe UI font. First version |
+| **Cupertino** | `themes/cupertino_light.tres`, `themes/cupertino_dark.tres` | The original theme of this project: roomy iOS / iPadOS flavoured controls with 8px corners |
+
+![macOS 27 settings](screenshots/macos27_light_settings.png)
+![macOS 27 files](screenshots/macos27_light_files.png)
+![macOS 27 controls](screenshots/macos27_light_controls.png)
+![macOS 27 dark](screenshots/macos27_dark_settings.png)
+![macOS 27 states](screenshots/macos27_light_states.png)
+![Windows 11 settings](screenshots/fluent_light_settings.png)
+![Windows 11 controls](screenshots/fluent_light_controls.png)
+![Windows 11 dark](screenshots/fluent_dark_files.png)
+![Cupertino](screenshots/cupertino_light_controls.png)
+
+## Using a theme
+
+Copy a `.tres` from `themes/` into your project (the macOS and Cupertino themes
+also need the two SF Pro font files; Windows 11 uses the system font)
+and assign it to a `Control`'s `theme` property (or set it as the project theme
+under *Project Settings > GUI > Theme > Custom*). Icons are embedded in the
+theme as SVG, so they stay sharp at any scale.
+
+Besides the built-in controls, the themes define these type variations
+(set them through `theme_type_variation`):
+
+| Kind | Variations |
+| --- | --- |
+| Buttons | `PrimaryButton`, `DangerButton`, `FlatButton`, `GlassButton` |
+| Panels | `WindowFrame`, `WindowPanel`, `WindowBody`, `ContentPanel`, `DetailPanel`, `SidebarPanel`, `ToolbarPanel`, `GroupBox`, `GlassPanel`, `GlassBar`, `SearchBox`, `SegmentedBar`, `CardPanel` |
+| Text | `HeaderLarge`, `HeaderMedium`, `HeaderSmall`, `SectionLabel`, `SecondaryLabel`, `CaptionLabel` |
+| Inputs | `BareLineEdit`, `SidebarTree`, `SidebarList`, `PlainTree`, `PlainList` |
+
+Line icons are available from the theme, for example
+`theme.get_icon("search", "Icons")`. The same set exists as `IconsSecondary`,
+`IconsAccent` and `IconsOnAccent`.
+
+Notes:
+
+- A `TabBar` inside a `SegmentedBar` panel gives a segmented control.
+- Embedded windows have rounded bottom corners. Set `transparent = true` on a
+  `Window` / dialog so its corners are not filled, and give a plain `Window` a
+  `WindowBody` panel as background.
+
+## Glass
+
+Themes cannot carry shaders, so real blur lives in `glass/`. Call
+`GlassBackdrop.attach(panel)` (from `glass/glass_backdrop.gd`) on a panel with a
+translucent style, such as macOS 27's `SidebarPanel` or any theme's `GlassBar`,
+and it blurs what is behind it and follows the panel's size and corner radii.
+
+To see through a window to the scene behind it, build the window from a
+`WindowFrame` holding a `SidebarPanel` and a `DetailPanel`, and place a
+`BackBufferCopy` (copy mode *Viewport*) between the background and the window.
+Without a backdrop the translucent sidebar simply shows the window fill.
+
+## Showcase
+
+Run the project to browse the themes. The bar at the top switches theme and
+demo screen: **Controls** (every control), **Settings**, **Files**,
+**Dialogs** (menus, alerts, real embedded windows, file and colour pickers) and
+**States** (normal / hover / pressed / disabled / focus side by side).
+
+Screenshots can be captured from the command line:
+
+```
+godot --path . -- --shot-all=<dir>
+godot --path . -- --theme=macos27_dark --screen=files --shot=<file.png>
+```
+
+## Editing themes
+
+The `.tres` files are generated. Change the design tokens in
+`tools/theme_gen/specs.gd` (colours, radii, paddings) or the control styling in
+`tools/theme_gen/builder.gd`, then rebuild:
+
+```
+godot --headless --path . --script tools/build_themes.gd
+```
+
+Edits made to the `.tres` files in the editor are overwritten by the next build.
+
+NOTE: Still work in progress. Feel free to contribute!
