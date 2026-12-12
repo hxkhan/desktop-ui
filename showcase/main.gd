@@ -5,6 +5,8 @@ extends Control
 ##   godot --path . -- --shot-all=<dir>            every theme x screen
 ##   godot --path . -- --theme=<id> --screen=<id> --shot=<file.png>
 ##   add --os=mac|win to pick the OS style (default: the theme's own)
+##   add --hover=x,y to move the pointer there first (--click to press it too)
+##   add --scale=2 for a high-DPI capture, --size=WxH for another window size
 ##   add --popup=files|alert|color to capture the Dialogs screen with that popup open
 
 const UI := preload("res://showcase/ui.gd")
@@ -51,6 +53,11 @@ func _ready() -> void:
 	add_child(copy)
 
 	var args := _args()
+	if args.has("size") or args.has("scale"):
+		var f := float(args.get("scale", "1"))
+		var wh: PackedStringArray = args.get("size", "1280x800").split("x")
+		get_window().content_scale_factor = f
+		get_window().size = Vector2i(int(int(wh[0]) * f), int(int(wh[1]) * f))
 	if args.has("theme"):
 		_theme_index = maxi(0, _index_of(THEMES, args.theme))
 	_win = THEMES[_theme_index].get("win", false)
@@ -67,6 +74,23 @@ func _ready() -> void:
 		get_tree().quit()
 	elif args.has("shot"):
 		await _settle()
+		if args.has("hover"):
+			var xy: PackedStringArray = args.hover.split(",")
+			var at := Vector2(float(xy[0]), float(xy[1]))
+			var move := InputEventMouseMotion.new()
+			move.position = at
+			move.global_position = at
+			get_viewport().push_input(move)
+			if args.has("click"):
+				var press := InputEventMouseButton.new()
+				press.button_index = MOUSE_BUTTON_LEFT
+				press.pressed = true
+				press.position = at
+				press.global_position = at
+				get_viewport().push_input(press)
+			# Long enough for a tooltip to appear.
+			await get_tree().create_timer(1.2).timeout
+			await _settle()
 		_save(args.shot)
 		get_tree().quit()
 
@@ -113,13 +137,18 @@ func _rebuild() -> void:
 	var window: PanelContainer
 	if win:
 		# Windows: a title bar row with caption buttons above the content.
-		var title := UI.hbox([
-			UI.spacer(Vector2(14, 0)),
-			UI.icon_rect(UI.tile("grid", theme.get_color("font_color", "LinkButton"), 16)),
-			UI.center_v(UI.label(SCREENS[_screen_index].name, "CaptionLabel")),
-			UI.spacer(),
-			CaptionButtons.new(),
-		], 8)
+		# A screen may supply its own title bar content, such as a tab strip.
+		var title: HBoxContainer
+		if ctx.has("title"):
+			title = UI.hbox([ctx.title, UI.spacer(), CaptionButtons.new()], 8)
+		else:
+			title = UI.hbox([
+				UI.spacer(Vector2(14, 0)),
+				UI.icon_rect(UI.tile("grid", theme.get_color("font_color", "LinkButton"), 16)),
+				UI.center_v(UI.label(SCREENS[_screen_index].name, "CaptionLabel")),
+				UI.spacer(),
+				CaptionButtons.new(),
+			], 8)
 		screen.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		window = UI.glass(theme, "WindowFrame", UI.vbox([title, screen], 0), 6.0, 1.1)
 	else:

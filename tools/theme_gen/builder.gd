@@ -183,6 +183,8 @@ func _base() -> void:
 	var mono := SystemFont.new()
 	mono.font_names = PackedStringArray(["SF Mono", "Menlo", "Cascadia Mono", "Consolas", "monospace"])
 	k.fn("RichTextLabel", "mono_font", mono)
+	k.fn("CodeEdit", "font", mono)
+	k.fs("CodeEdit", "font_size", S.font_size - 1)
 	k.st("RichTextLabel", "focus", k.empty())
 	k.st("RichTextLabel", "normal", k.empty())
 
@@ -860,6 +862,7 @@ func _misc() -> void:
 
 	k.st("GraphEdit", "panel", k.flat(S.bg, 0))
 	k.st("GraphEdit", "menu_panel", k.flat(S.glass.bg, S.r_field, {"border": 1, "border_color": S.glass.border, "m": 4}))
+	k.co("GraphEdit", "connection_rim_color", CLEAR)
 	k.co("GraphEdit", "grid_minor", ink(0.04))
 	k.co("GraphEdit", "grid_major", ink(0.09))
 	k.co("GraphEdit", "selection_fill", Color(S.accent, 0.15))

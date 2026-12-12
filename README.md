@@ -49,6 +49,17 @@ Notes:
   `Window` / dialog so its corners are not filled, and give a plain `Window` a
   `WindowBody` panel as background.
 
+## Known limits
+
+- **Capsule controls have a fixed corner radius.** Rounded shapes with a
+  hairline border are pre-rendered nine-patches, because Godot's flat style
+  boxes draw such borders unevenly on curves. A capsule is sized for a
+  standard control, so a much taller one becomes a rounded rectangle. Change
+  `capsule_h` in the generator if your controls are a different height.
+- **Popups on light themes have no border.** Popup panels must be flat style
+  boxes, and on a light fill their shadow shows through the border as dark
+  specks. Dark themes keep the border.
+
 ## Glass
 
 Themes cannot carry shaders, so real blur lives in `glass/`. Call
@@ -82,6 +93,10 @@ godot --path . -- --shot-all=<dir>
 godot --path . -- --theme=macos27_dark --screen=files --shot=<file.png>
 godot --path . -- --theme=macos27_dark --os=win --screen=files --shot=<file.png>
 ```
+
+Add `--hover=x,y` (and `--click`) to move the pointer over a control first,
+`--scale=1.5` for a high-DPI capture, or `--size=900x600` for another window
+size.
 
 ## Editing themes
 

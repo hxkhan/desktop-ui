@@ -10,7 +10,7 @@ static func build(ctx: Dictionary) -> Control:
 	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 20)
 	grid.add_theme_constant_override("v_separation", 18)
-	for c in [_buttons(theme), _selection(), _text(theme), _pickers(), _ranges(), _tabs(), _tree(theme), _list(theme), _misc()]:
+	for c in [_buttons(theme), _selection(), _text(theme), _pickers(), _ranges(), _tabs(), _tree(theme), _list(theme), _misc(), _code(), _graph(), _split()]:
 		grid.add_child(c)
 
 	var head := UI.vbox([UI.label("Controls", "HeaderMedium"), UI.label("Every built-in Godot control, styled by the selected theme.", "SecondaryLabel")], 2)
@@ -227,3 +227,54 @@ static func _misc() -> Control:
 	sb.page = 35
 	sb.value = 20
 	return _card("More", UI.vbox([rich, HSeparator.new(), fold, UI.hbox([tip, UI.spacer()]), sb], 9))
+
+
+static func _code() -> Control:
+	var code := CodeEdit.new()
+	code.custom_minimum_size = Vector2(0, 170)
+	code.gutters_draw_line_numbers = true
+	code.gutters_draw_fold_gutter = true
+	code.highlight_current_line = true
+	code.scroll_fit_content_height = false
+	code.text = "func _ready() -> void:\n\tvar theme := load(\"res://themes/macos27_light.tres\")\n\tget_window().theme = theme\n\tfor child in get_children():\n\t\tprint(child.name)\n"
+	code.set_caret_line(2)
+	return _card("Code Editor", code)
+
+
+static func _graph() -> Control:
+	var graph := GraphEdit.new()
+	graph.custom_minimum_size = Vector2(0, 170)
+	graph.minimap_enabled = false
+	graph.show_menu = false
+	graph.zoom = 0.85
+	var titles := ["Texture", "Output"]
+	for i in 2:
+		var node := GraphNode.new()
+		node.name = "n%d" % i
+		node.title = titles[i]
+		node.position_offset = Vector2(24 + i * 190, 26 + i * 22)
+		node.add_child(UI.label("Color" if i == 0 else "Albedo"))
+		node.add_child(UI.label("Alpha" if i == 0 else "Opacity"))
+		node.set_slot(0, i == 1, 0, Color("ffcc00"), i == 0, 0, Color("ffcc00"))
+		node.set_slot(1, i == 1, 0, Color("8e8e93"), i == 0, 0, Color("8e8e93"))
+		node.selected = i == 1
+		graph.add_child(node)
+	graph.connect_node("n0", 0, "n1", 0)
+	return _card("Graph", graph)
+
+
+static func _split() -> Control:
+	var left := UI.panel("", UI.margin(UI.label("Drag the divider", "SecondaryLabel"), 10, 8, 10, 8))
+	var lines := UI.vbox([], 4)
+	for i in 12:
+		lines.add_child(UI.label("Scrollable line %d" % (i + 1)))
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
+	scroll.add_child(UI.expand(lines))
+	var right := UI.panel("", UI.margin(scroll, 10, 8, 4, 8))
+	var split := HSplitContainer.new()
+	split.custom_minimum_size = Vector2(0, 170)
+	split.add_child(UI.expand(left))
+	split.add_child(UI.expand(right))
+	return _card("Split & Scroll", split)

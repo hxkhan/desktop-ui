@@ -106,7 +106,7 @@ static func _win(ctx: Dictionary) -> Control:
 	for f in WIN_FILES:
 		var it := tree.create_item(root)
 		it.set_text(0, f[0])
-		it.set_icon(0, UI.glyph("folder", Color("e8a33d")) if f[1] == "folder" else UI.icon(theme, f[1], "IconsSecondary"))
+		it.set_icon(0, UI.glyph("folder", Color("e8a33d"), 16, true) if f[1] == "folder" else UI.icon(theme, f[1], "IconsSecondary"))
 		for i in 3:
 			it.set_text(i + 1, f[i + 2])
 			it.set_custom_color(i + 1, dim)
@@ -128,7 +128,21 @@ static func _win(ctx: Dictionary) -> Control:
 		HSeparator.new(),
 		UI.margin(status, 14, 4, 14, 6),
 	], 0))
-	return UI.vbox([UI.margin(address, 10, 4, 10, 8), HSeparator.new(), UI.expand(UI.margin(layer, 1, 0, 1, 1), true, true)], 0)
+	# Tab strip for the title bar: the active tab joins the address row below.
+	var close := UI.icon_rect(UI.icon(theme, "close", "IconsSecondary"))
+	var tab := PanelContainer.new()
+	tab.add_theme_stylebox_override("panel", UI.chrome_box(theme, 8))
+	tab.add_child(UI.margin(UI.hbox([
+		UI.icon_rect(UI.glyph("folder", Color("e8a33d"), 16, true)), UI.center_v(UI.label("Projects", "CaptionLabel")),
+		UI.spacer(Vector2(70, 0)), close,
+	], 8), 12, 6, 10, 6))
+	tab.size_flags_vertical = Control.SIZE_SHRINK_END
+	ctx["title"] = UI.hbox([UI.spacer(Vector2(8, 0)), tab, UI.center_v(_flat(theme, "plus"))], 4)
+
+	var bar := PanelContainer.new()
+	bar.add_theme_stylebox_override("panel", UI.chrome_box(theme))
+	bar.add_child(UI.margin(address, 10, 7, 10, 7))
+	return UI.vbox([UI.margin(bar, 1, 0, 1, 0), HSeparator.new(), UI.expand(UI.margin(layer, 1, 0, 1, 1), true, true)], 0)
 
 
 static func _sidebar(ctx: Dictionary) -> Control:

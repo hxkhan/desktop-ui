@@ -106,10 +106,11 @@ static func tile(glyph: String, color: Color, size: int = 20) -> Texture2D:
 
 
 ## A line glyph in any colour, for the colourful icons of a Windows nav list.
-static func glyph(name: String, color: Color, size: int = 16) -> Texture2D:
-	var key := "glyph|%s|%s|%d" % [name, color.to_html(), size]
+static func glyph(name: String, color: Color, size: int = 16, filled: bool = false) -> Texture2D:
+	var key := "glyph|%s|%s|%d|%s" % [name, color.to_html(), size, filled]
 	if not _tiles.has(key):
-		var src := '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 16 16"><g fill="none" stroke="#%s" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">%s</g></svg>' % [size, size, color.to_html(false), Glyphs.GLYPHS[name]]
+		var paint := ("#" + color.lightened(0.25).to_html(false)) if filled else "none"
+		var src := '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 16 16"><g fill="%s" stroke="#%s" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">%s</g></svg>' % [size, size, paint, color.to_html(false), Glyphs.GLYPHS[name]]
 		_tiles[key] = DPITexture.create_from_string(src)
 	return _tiles[key]
 
@@ -158,6 +159,18 @@ static func group(rows: Array) -> PanelContainer:
 			v.add_child(HSeparator.new())
 		v.add_child(rows[i])
 	return panel("GroupBox", v)
+
+
+## Flat fill for demo chrome that no theme variation covers, such as a
+## window tab. Lighter than the window on light themes, a faint lift on dark.
+static func chrome_box(theme: Theme, top_radius: int = 0) -> StyleBoxFlat:
+	var dark := theme.get_color("font_color", "Label").get_luminance() > 0.5
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(1, 1, 1, 0.055) if dark else Color(1, 1, 1, 0.65)
+	sb.corner_radius_top_left = top_radius
+	sb.corner_radius_top_right = top_radius
+	sb.corner_detail = 8
+	return sb
 
 
 ## Picks the wording for the platform the current theme imitates.

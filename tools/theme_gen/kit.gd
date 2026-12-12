@@ -63,13 +63,23 @@ func st_many(type: StringName, items: Array, sb: StyleBox) -> void:
 func flat(bg: Color, radius: int = 0, o: Dictionary = {}) -> StyleBox:
 	if _needs_vector(radius, o):
 		return _vector_box(bg, radius, o)
+	var detail := 8
 	if o.get("keep_flat", false) and _has_border(o) and (radius > 0 or o.has("corners")):
 		# Popup panels must stay a StyleBoxFlat: Godot reads its shadow to pad
-		# the popup window and make it transparent. A hairline border would
-		# break up on the corners, so these rely on fill and shadow alone.
+		# the popup window and make it transparent. Its hairline border holds
+		# together only with many corner segments and a colour pre-blended
+		# with the fill (a translucent ring would show the scene behind).
+		# Even then the shadow leaks through the seams on the curves, which
+		# shows as dark specks on a light panel, so only a border lighter
+		# than the fill is kept; light panels rely on their shadow.
 		o = o.duplicate()
-		o.erase("border")
-		o.erase("borders")
+		var edge: Color = bg.blend(o.border_color)
+		if edge.get_luminance() > bg.get_luminance():
+			o.border_color = edge
+			detail = 20
+		else:
+			o.erase("border")
+			o.erase("borders")
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = bg
 	sb.set_corner_radius_all(radius)
@@ -78,7 +88,7 @@ func flat(bg: Color, radius: int = 0, o: Dictionary = {}) -> StyleBox:
 		sb.corner_radius_top_right = o.corners[1]
 		sb.corner_radius_bottom_right = o.corners[2]
 		sb.corner_radius_bottom_left = o.corners[3]
-	sb.corner_detail = 8 if radius > 0 or o.has("corners") else 1
+	sb.corner_detail = detail if radius > 0 or o.has("corners") else 1
 	sb.anti_aliasing = true
 	if o.has("border"):
 		sb.set_border_width_all(o.border)
