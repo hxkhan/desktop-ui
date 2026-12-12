@@ -105,6 +105,27 @@ static func tile(glyph: String, color: Color, size: int = 20) -> Texture2D:
 	return _tiles[key]
 
 
+## A line glyph in any colour, for the colourful icons of a Windows nav list.
+static func glyph(name: String, color: Color, size: int = 16) -> Texture2D:
+	var key := "glyph|%s|%s|%d" % [name, color.to_html(), size]
+	if not _tiles.has(key):
+		var src := '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 16 16"><g fill="none" stroke="#%s" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">%s</g></svg>' % [size, size, color.to_html(false), Glyphs.GLYPHS[name]]
+		_tiles[key] = DPITexture.create_from_string(src)
+	return _tiles[key]
+
+
+## Rounded colour square, like a Windows accent colour swatch.
+static func swatch(color: Color, size: int = 28, selected: bool = false) -> Texture2D:
+	var key := "swatch|%s|%d|%s" % [color.to_html(), size, selected]
+	if not _tiles.has(key):
+		var inner := '<rect x="1" y="1" width="26" height="26" rx="4" fill="#%s"/>' % color.to_html(false)
+		if selected:
+			inner += '<path d="M8.5 14.5l3.8 3.8 7.4-8" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'
+		var src := '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 28 28">%s</svg>' % [size, size, inner]
+		_tiles[key] = DPITexture.create_from_string(src)
+	return _tiles[key]
+
+
 static func dot(color: Color, size: int = 12, ring: bool = false) -> Texture2D:
 	var key := "dot|%s|%d|%s" % [color.to_html(), size, ring]
 	if not _tiles.has(key):
@@ -145,7 +166,7 @@ static func os(ctx: Dictionary, mac: String, win: String) -> String:
 
 
 ## Panel that gets a blurred backdrop when its style is translucent.
-static func glass(theme: Theme, variation: String, child: Control = null, blur: float = 3.5) -> PanelContainer:
+static func glass(theme: Theme, variation: String, child: Control = null, blur: float = 3.5, saturation: float = 1.3) -> PanelContainer:
 	var p := panel(variation, child)
 	var style := theme.get_stylebox("panel", variation)
 	var alpha := 1.0
@@ -154,7 +175,7 @@ static func glass(theme: Theme, variation: String, child: Control = null, blur: 
 	elif style and style.has_meta("bg_alpha"):
 		alpha = style.get_meta("bg_alpha")
 	if alpha > 0.05 and alpha < 0.99:
-		GlassBackdrop.attach(p, blur)
+		GlassBackdrop.attach(p, blur, saturation)
 	return p
 
 
@@ -203,7 +224,8 @@ static func option(items: Array, selected: int = 0) -> OptionButton:
 
 
 ## Source-list tree whose icons turn white on the selected row.
-## Each entry: [text, glyph] or [text, Texture2D]; a plain String adds a header.
+## Each entry: [text, glyph], [text, glyph, Color] or [text, Texture2D]; a plain
+## String adds a header.
 static func sidebar_tree(theme: Theme, entries: Array, selected: String) -> Tree:
 	var tree := Tree.new()
 	tree.theme_type_variation = "SidebarTree"
@@ -211,6 +233,7 @@ static func sidebar_tree(theme: Theme, entries: Array, selected: String) -> Tree
 	tree.scroll_horizontal_enabled = false
 	tree.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var root := tree.create_item()
+	var colors := {}
 	for e in entries:
 		var it := tree.create_item(root)
 		if e is String:
@@ -225,19 +248,27 @@ static func sidebar_tree(theme: Theme, entries: Array, selected: String) -> Tree
 		it.set_text(0, e[0])
 		if e[1] is String:
 			it.set_metadata(0, e[1])
+			if e.size() > 2:
+				colors[e[0]] = e[2]
 		else:
 			it.set_icon(0, e[1])
 		if e[0] == selected:
 			it.select(0)
 	# Only themes that fill the selected row with the accent need white icons.
 	var on_sel := "IconsOnAccent"
+	var filled := true
 	if theme.get_color("font_selected_color", "Tree").is_equal_approx(theme.get_color("font_color", "Tree")):
 		on_sel = "IconsAccent"
+		filled = false
 	var refresh := func() -> void:
 		var it := root.get_first_child()
 		while it:
 			if it.get_metadata(0) is String:
-				it.set_icon(0, icon(theme, it.get_metadata(0), on_sel if it.is_selected(0) else "IconsAccent"))
+				var sel := it.is_selected(0)
+				if colors.has(it.get_text(0)) and not (sel and filled):
+					it.set_icon(0, glyph(it.get_metadata(0), colors[it.get_text(0)]))
+				else:
+					it.set_icon(0, icon(theme, it.get_metadata(0), on_sel if sel else "IconsAccent"))
 			it = it.get_next()
 	tree.item_selected.connect(refresh)
 	refresh.call()

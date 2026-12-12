@@ -6,7 +6,7 @@ control and comes in a light and a dark variant.
 | Theme | Files | Look |
 | --- | --- | --- |
 | **macOS 27** | `themes/macos27_light.tres`, `themes/macos27_dark.tres` | macOS 27 "Golden Gate": capsule controls, glass toolbar buttons, edge-to-edge sidebar, 13px type |
-| **Windows 11** | `themes/fluent_light.tres`, `themes/fluent_dark.tres` | Fluent 2 / WinUI 3: Mica window, 4px corners, bordered controls, accent underlines, system Segoe UI font. First version |
+| **Windows 11** | `themes/fluent_light.tres`, `themes/fluent_dark.tres` | Fluent 2 / WinUI 3: Mica window, 4px corners, bordered controls, accent underlines, system Segoe UI font |
 | **Cupertino** | `themes/cupertino_light.tres`, `themes/cupertino_dark.tres` | The original theme of this project: roomy iOS / iPadOS flavoured controls with 8px corners |
 
 ![macOS 27 settings](screenshots/macos27_light_settings.png)
@@ -16,7 +16,8 @@ control and comes in a light and a dark variant.
 ![macOS 27 states](screenshots/macos27_light_states.png)
 ![Windows 11 settings](screenshots/fluent_light_settings.png)
 ![Windows 11 controls](screenshots/fluent_light_controls.png)
-![Windows 11 dark](screenshots/fluent_dark_files.png)
+![Windows 11 files](screenshots/fluent_light_files.png)
+![Windows 11 dark](screenshots/fluent_dark_settings.png)
 ![Cupertino](screenshots/cupertino_light_controls.png)
 
 ## Using a theme
@@ -32,9 +33,9 @@ Besides the built-in controls, the themes define these type variations
 
 | Kind | Variations |
 | --- | --- |
-| Buttons | `PrimaryButton`, `DangerButton`, `FlatButton`, `GlassButton` |
-| Panels | `WindowFrame`, `WindowPanel`, `WindowBody`, `ContentPanel`, `DetailPanel`, `SidebarPanel`, `ToolbarPanel`, `GroupBox`, `GlassPanel`, `GlassBar`, `SearchBox`, `SegmentedBar`, `CardPanel` |
-| Text | `HeaderLarge`, `HeaderMedium`, `HeaderSmall`, `SectionLabel`, `SecondaryLabel`, `CaptionLabel` |
+| Buttons | `PrimaryButton`, `ToggleButton`, `DangerButton`, `FlatButton`, `GlassButton` |
+| Panels | `WindowFrame`, `WindowPanel`, `WindowBody`, `ContentPanel`, `LayerPanel`, `DetailPanel`, `SidebarPanel`, `ToolbarPanel`, `GroupBox`, `GlassPanel`, `GlassBar`, `SearchBox`, `SegmentedBar`, `CardPanel` |
+| Text | `HeaderLarge`, `HeaderMedium`, `HeaderSmall`, `TitleLabel`, `SectionLabel`, `SecondaryLabel`, `CaptionLabel` |
 | Inputs | `BareLineEdit`, `SidebarTree`, `SidebarList`, `PlainTree`, `PlainList` |
 
 Line icons are available from the theme, for example
@@ -62,8 +63,15 @@ Without a backdrop the translucent sidebar simply shows the window fill.
 
 ## Showcase
 
-Run the project to browse the themes. The bar at the top switches theme and
-demo screen: **Controls** (every control), **Settings**, **Files**,
+Run the project to browse the themes. The bar at the top has two independent
+selectors, plus the demo screen tabs:
+
+- **Theme**: which `.tres` styles the controls.
+- **OS style**: macOS or Windows window chrome and layouts. Settings becomes
+  System Settings or Windows Settings, Files becomes Finder or File Explorer,
+  and Dialogs switches between macOS alerts and Windows content dialogs.
+
+Any theme can be combined with either OS style. The demo screens are: **Controls** (every control), **Settings**, **Files**,
 **Dialogs** (menus, alerts, real embedded windows, file and colour pickers) and
 **States** (normal / hover / pressed / disabled / focus side by side).
 
@@ -72,6 +80,7 @@ Screenshots can be captured from the command line:
 ```
 godot --path . -- --shot-all=<dir>
 godot --path . -- --theme=macos27_dark --screen=files --shot=<file.png>
+godot --path . -- --theme=macos27_dark --os=win --screen=files --shot=<file.png>
 ```
 
 ## Editing themes

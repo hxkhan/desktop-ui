@@ -217,6 +217,12 @@ static func fluent(dark: bool) -> Dictionary:
 		"group_border": Color(0, 0, 0, 0.1) if dark else Color(0, 0, 0, 0.06),
 		"group_pad_h": 14, "group_pad_v": 6,
 		"bg": Color("202020") if dark else Color("f3f3f3"),
+		# Mica: the frame is slightly translucent over a heavily blurred
+		# backdrop, so the window picks up a hint of the wallpaper.
+		"frame_bg": Color(0.125, 0.125, 0.125, 0.95) if dark else Color(0.953, 0.953, 0.953, 0.97),
+		"layer": Color("191919") if dark else Color("fdfdfd"),
+		"content_bg": clear,
+		"title_size": 28,
 		"window_border": Color(1, 1, 1, 0.14) if dark else Color(0, 0, 0, 0.2),
 		"window_shadow": Color(0, 0, 0, 0.4 if dark else 0.26),
 		"sidebar": clear, "sidebar_border": clear,

@@ -4,6 +4,7 @@ extends Control
 ## Screenshot mode (used to review themes):
 ##   godot --path . -- --shot-all=<dir>            every theme x screen
 ##   godot --path . -- --theme=<id> --screen=<id> --shot=<file.png>
+##   add --os=mac|win to pick the OS style (default: the theme's own)
 ##   add --popup=files|alert|color to capture the Dialogs screen with that popup open
 
 const UI := preload("res://showcase/ui.gd")
@@ -29,6 +30,8 @@ const SCREENS := [
 
 var _theme_index := 0
 var _screen_index := 0
+## OS style: window chrome and demo layouts. Independent of the theme.
+var _win := false
 var _wallpaper: ColorRect
 var _chrome: Control
 var _popup := ""
@@ -50,6 +53,9 @@ func _ready() -> void:
 	var args := _args()
 	if args.has("theme"):
 		_theme_index = maxi(0, _index_of(THEMES, args.theme))
+	_win = THEMES[_theme_index].get("win", false)
+	if args.has("os"):
+		_win = args.os == "win"
 	if args.has("screen"):
 		_screen_index = maxi(0, _index_of(SCREENS, args.screen))
 	if args.has("shot") or args.has("shot-all"):
@@ -84,16 +90,24 @@ func _rebuild() -> void:
 	themes.item_selected.connect(func(i: int) -> void:
 		_theme_index = i
 		_rebuild.call_deferred())
+	var styles := OptionButton.new()
+	styles.add_item("macOS layout")
+	styles.add_item("Windows layout")
+	styles.selected = 1 if _win else 0
+	styles.tooltip_text = "Window chrome and demo layouts"
+	styles.item_selected.connect(func(i: int) -> void:
+		_win = i == 1
+		_rebuild.call_deferred())
 	var names := SCREENS.map(func(s: Dictionary) -> String: return s.name)
 	var tabs := UI.segmented(names, _screen_index)
 	(tabs.get_child(0) as TabBar).tab_changed.connect(func(i: int) -> void:
 		_screen_index = i
 		_rebuild.call_deferred())
-	var bar := UI.glass(theme, "GlassBar", UI.margin(UI.hbox([themes, tabs], 10), 6, 4, 6, 4), 3.0)
+	var bar := UI.glass(theme, "GlassBar", UI.margin(UI.hbox([themes, styles, tabs], 8), 6, 4, 6, 4), 3.0)
 	bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 
 	# Mock window.
-	var win: bool = info.get("win", false)
+	var win := _win
 	var ctx := {"theme": theme, "popup": _popup, "win": win, "inset": 0 if win else 38}
 	var screen: Control = SCREENS[_screen_index].script.build(ctx)
 	var window: PanelContainer
@@ -102,14 +116,14 @@ func _rebuild() -> void:
 		var title := UI.hbox([
 			UI.spacer(Vector2(14, 0)),
 			UI.icon_rect(UI.tile("grid", theme.get_color("font_color", "LinkButton"), 16)),
-			UI.center_v(UI.label("Desktop UI  ·  " + SCREENS[_screen_index].name, "CaptionLabel")),
+			UI.center_v(UI.label(SCREENS[_screen_index].name, "CaptionLabel")),
 			UI.spacer(),
 			CaptionButtons.new(),
 		], 8)
 		screen.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		window = UI.panel("WindowFrame", UI.vbox([title, screen], 0))
+		window = UI.glass(theme, "WindowFrame", UI.vbox([title, screen], 0), 6.0, 1.1)
 	else:
-		window = UI.panel("WindowFrame", screen)
+		window = UI.glass(theme, "WindowFrame", screen, 6.0, 1.1)
 		var lights := TrafficLights.new()
 		window.add_child(lights)
 		window.sort_children.connect(func() -> void:
@@ -156,6 +170,7 @@ func _shoot_all(dir: String) -> void:
 		for s in SCREENS.size():
 			_theme_index = t
 			_screen_index = s
+			_win = THEMES[t].get("win", false)
 			_rebuild()
 			await _settle()
 			_save("%s/%s_%s.png" % [dir, THEMES[t].id, SCREENS[s].id])

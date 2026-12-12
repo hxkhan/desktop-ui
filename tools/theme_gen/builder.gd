@@ -161,6 +161,10 @@ func _base() -> void:
 		k.fs(h, "font_size", heads[h])
 		k.fn(h, "font", bold)
 		k.co(h, "font_color", S.text)
+	# Page title, as at the top of a settings page.
+	k.variation("TitleLabel", "Label")
+	k.fn("TitleLabel", "font", bold)
+	k.fs("TitleLabel", "font_size", S.get("title_size", int(S.font_size * 1.55)))
 	k.variation("SectionLabel", "Label")
 	k.fn("SectionLabel", "font", bold)
 	k.variation("SecondaryLabel", "Label")
@@ -234,6 +238,14 @@ func _buttons() -> void:
 	k.co_many("PrimaryButton", ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"], S.on_accent)
 	k.co("PrimaryButton", "font_disabled_color", Color(S.on_accent, 0.7))
 	k.fn("PrimaryButton", "font", medium)
+
+	# Toggle button: an ordinary button that fills with the accent while on.
+	# Button has one style for "held down" and "toggled on", so this is its
+	# own variation rather than the default.
+	k.variation("ToggleButton", "Button")
+	k.st("ToggleButton", "pressed", _button_box(S.accent, CLEAR, false, no_b))
+	k.st("ToggleButton", "hover_pressed", _button_box(S.accent_hi, CLEAR, false, no_b))
+	k.co_many("ToggleButton", ["font_pressed_color", "font_hover_pressed_color", "icon_pressed_color", "icon_hover_pressed_color"], S.on_accent)
 
 	k.variation("DangerButton", "Button")
 	k.co_many("DangerButton", ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"], S.danger)
@@ -709,9 +721,12 @@ func _panels() -> void:
 	# it shows the blurred scene from behind the window.
 	var rw: int = S.r_window
 	k.variation("WindowFrame", "PanelContainer")
-	k.st("WindowFrame", "panel", k.flat(S.bg, rw, {"border": 1, "border_color": S.window_border, "shadow": 44, "shadow_color": S.window_shadow, "shadow_offset": Vector2(0, 18)}))
+	k.st("WindowFrame", "panel", k.flat(S.get("frame_bg", S.bg), rw, {"border": 1, "border_color": S.window_border, "shadow": 44, "shadow_color": S.window_shadow, "shadow_offset": Vector2(0, 18)}))
 	k.variation("ContentPanel", "PanelContainer")
-	k.st("ContentPanel", "panel", k.flat(S.bg, rw))
+	k.st("ContentPanel", "panel", k.flat(S.get("content_bg", S.bg), rw))
+	# Opaque content layer for the lower part of a window, below its bars.
+	k.variation("LayerPanel", "PanelContainer")
+	k.st("LayerPanel", "panel", k.flat(S.get("layer", S.bg), 0, {"corners": [0, 0, rw, rw]}))
 	var dt: Dictionary = S.detail
 	k.variation("DetailPanel", "PanelContainer")
 	k.st("DetailPanel", "panel", k.flat(dt.bg, 0, {"corners": dt.corners, "borders": dt.borders, "border_color": dt.border}))

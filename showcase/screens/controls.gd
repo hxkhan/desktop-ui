@@ -41,7 +41,7 @@ static func _flow(children: Array) -> HFlowContainer:
 static func _buttons(theme: Theme) -> Control:
 	var disabled := UI.button("Disabled")
 	disabled.disabled = true
-	var toggle := UI.button("Toggle")
+	var toggle := UI.button("Toggle", "ToggleButton")
 	toggle.toggle_mode = true
 	toggle.button_pressed = true
 	var prim_dis := UI.button("Primary", "PrimaryButton")

@@ -12,11 +12,11 @@ static func build(ctx: Dictionary) -> Control:
 	for m in ["File", "Edit", "View", "Window", "Help"]:
 		var pm := PopupMenu.new()
 		pm.name = m
-		_fill_menu(pm, theme)
+		_fill_menu(pm, ctx)
 		menubar.add_child(pm)
 
 	var context := PopupMenu.new()
-	_fill_menu(context, theme)
+	_fill_menu(context, ctx)
 
 	var window := Window.new()
 	window.title = "Inspector"
@@ -29,9 +29,10 @@ static func build(ctx: Dictionary) -> Control:
 	window.close_requested.connect(window.hide)
 
 	var alert := ConfirmationDialog.new()
-	alert.title = "Empty the Trash?"
-	alert.dialog_text = "You can't undo this action."
-	alert.ok_button_text = "Empty Trash"
+	alert.title = UI.os(ctx, "Empty the Trash?", "Empty Recycle Bin")
+	alert.dialog_text = UI.os(ctx, "You can't undo this action.", "Permanently delete all 12 items?")
+	alert.ok_button_text = UI.os(ctx, "Empty Trash", "Yes")
+	alert.cancel_button_text = UI.os(ctx, "Cancel", "No")
 	alert.get_ok_button().theme_type_variation = "PrimaryButton"
 
 	var files := FileDialog.new()
@@ -48,12 +49,13 @@ static func build(ctx: Dictionary) -> Control:
 
 	var open_menu := UI.button("Show Context Menu")
 	var open_window := UI.button("Show Inspector Window")
-	var open_alert := UI.button("Show Confirmation…")
-	var open_files := UI.button("Open File…")
+	var open_alert := UI.button(UI.os(ctx, "Show Confirmation…", "Show Confirmation"))
+	var open_files := UI.button(UI.os(ctx, "Open File…", "Open File"))
 	var launchers := UI.vbox([UI.label("Real popups", "SectionLabel"), open_menu, open_window, open_alert, open_files, open_picker], 8)
 	launchers.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 
-	var cards := UI.hbox([_alert_card(theme), _sheet_card(theme), launchers], 28)
+	var shown := [_win_dialog(), _win_form()] if ctx.win else [_alert_card(theme), _sheet_card(theme)]
+	var cards := UI.hbox(shown + [launchers], 28)
 	cards.alignment = BoxContainer.ALIGNMENT_CENTER
 	cards.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	for c in cards.get_children():
@@ -68,7 +70,7 @@ static func build(ctx: Dictionary) -> Control:
 		root.add_child(p)
 
 	var show_window := func() -> void:
-		var origin := Vector2i(root.get_screen_position()) + Vector2i(int(root.size.x / 2.0) - 135, int(root.size.y) - 228)
+		var origin := Vector2i(root.get_screen_position()) + Vector2i(int(root.size.x / 2.0) - (430 if ctx.win else 135), int(root.size.y) - 228)
 		window.position = origin
 		window.show()
 	var show_menu := func() -> void:
@@ -98,25 +100,26 @@ static func build(ctx: Dictionary) -> Control:
 	return UI.panel("ContentPanel", root)
 
 
-static func _fill_menu(pm: PopupMenu, theme: Theme) -> void:
-	pm.add_icon_item(UI.icon(theme, "file", "IconsSecondary"), "New Document")
-	pm.add_icon_item(UI.icon(theme, "folder", "IconsSecondary"), "Open…")
+static func _fill_menu(pm: PopupMenu, ctx: Dictionary) -> void:
+	var theme: Theme = ctx.theme
+	pm.add_icon_item(UI.icon(theme, "file", "IconsSecondary"), UI.os(ctx, "New Document", "New"))
+	pm.add_icon_item(UI.icon(theme, "folder", "IconsSecondary"), UI.os(ctx, "Open…", "Open"))
 	pm.set_item_accelerator(0, KEY_MASK_CMD_OR_CTRL | KEY_N)
 	pm.set_item_accelerator(1, KEY_MASK_CMD_OR_CTRL | KEY_O)
 	var recent := PopupMenu.new()
-	recent.add_item("Budget 2027.numbers")
-	recent.add_item("Roadmap.key")
-	pm.add_submenu_node_item("Open Recent", recent)
+	recent.add_item(UI.os(ctx, "Budget 2027.numbers", "Budget 2027.xlsx"))
+	recent.add_item(UI.os(ctx, "Roadmap.key", "Roadmap.pptx"))
+	pm.add_submenu_node_item(UI.os(ctx, "Open Recent", "Open recent"), recent)
 	pm.add_separator()
-	pm.add_check_item("Show Sidebar")
+	pm.add_check_item(UI.os(ctx, "Show Sidebar", "Navigation pane"))
 	pm.set_item_checked(pm.item_count - 1, true)
-	pm.add_check_item("Show Path Bar")
-	pm.add_separator("Sort By")
+	pm.add_check_item(UI.os(ctx, "Show Path Bar", "Details pane"))
+	pm.add_separator(UI.os(ctx, "Sort By", "Sort by"))
 	pm.add_radio_check_item("Name")
 	pm.set_item_checked(pm.item_count - 1, true)
-	pm.add_radio_check_item("Date Modified")
+	pm.add_radio_check_item(UI.os(ctx, "Date Modified", "Date modified"))
 	pm.add_separator()
-	pm.add_item("Move to Trash")
+	pm.add_item(UI.os(ctx, "Move to Trash", "Delete"))
 	pm.set_item_disabled(pm.item_count - 1, true)
 
 
@@ -157,6 +160,49 @@ static func _sheet_card(theme: Theme) -> Control:
 	var card := UI.panel("CardPanel", UI.margin(v, 10, 8, 10, 6))
 	card.custom_minimum_size = Vector2(380, 0)
 	card.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return card
+
+
+# --- Windows: left-aligned content dialog with a row of equal-width buttons ---
+
+static func _win_dialog() -> Control:
+	var text := UI.label("Your changes will be lost if you don't save them.")
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var buttons := UI.hbox([
+		UI.expand(UI.button("Save", "PrimaryButton")), UI.expand(UI.button("Don't save")), UI.expand(UI.button("Cancel")),
+	], 8)
+	var v := UI.vbox([UI.label("Save your work?", "HeaderSmall"), text, UI.spacer(Vector2(0, 14)), buttons], 10)
+	var card := UI.panel("CardPanel", UI.margin(v, 12, 10, 12, 10))
+	card.custom_minimum_size = Vector2(360, 0)
+	return card
+
+
+## Windows forms stack each label above its field.
+static func _win_form() -> Control:
+	var name := LineEdit.new()
+	name.text = "Johnny Appleseed"
+	var mail := LineEdit.new()
+	mail.placeholder_text = "name@example.com"
+	var notify := CheckBox.new()
+	notify.text = "Send an invitation email"
+	notify.button_pressed = true
+	var add := UI.button("Add person", "PrimaryButton")
+	add.custom_minimum_size = Vector2(110, 0)
+	var cancel := UI.button("Cancel")
+	cancel.custom_minimum_size = Vector2(110, 0)
+	var v := UI.vbox([
+		UI.label("Add a collaborator", "HeaderSmall"),
+		UI.label("They will get access to every file in this folder.", "SecondaryLabel"),
+		UI.spacer(Vector2(0, 4)),
+		UI.vbox([UI.label("Name"), name], 4),
+		UI.vbox([UI.label("Email"), mail], 4),
+		UI.vbox([UI.label("Role"), UI.option(["Viewer", "Editor", "Owner"], 1)], 4),
+		notify,
+		UI.spacer(Vector2(0, 8)),
+		UI.hbox([UI.spacer(), add, cancel], 8),
+	], 10)
+	var card := UI.panel("CardPanel", UI.margin(v, 12, 10, 12, 10))
+	card.custom_minimum_size = Vector2(360, 0)
 	return card
 
 
