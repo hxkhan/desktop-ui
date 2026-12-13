@@ -34,9 +34,9 @@ Besides the built-in controls, the themes define these type variations
 | Kind | Variations |
 | --- | --- |
 | Buttons | `PrimaryButton`, `ToggleButton`, `DangerButton`, `FlatButton`, `GlassButton` |
-| Panels | `WindowFrame`, `WindowPanel`, `WindowBody`, `ContentPanel`, `LayerPanel`, `DetailPanel`, `SidebarPanel`, `ToolbarPanel`, `GroupBox`, `GlassPanel`, `GlassBar`, `SearchBox`, `SegmentedBar`, `CardPanel` |
+| Panels | `WindowFrame`, `WindowPanel`, `WindowBackground`, `WindowBody`, `ContentPanel`, `LayerPanel`, `DetailPanel`, `SidebarPanel`, `ToolbarPanel`, `GroupBox`, `GlassPanel`, `GlassBar`, `SearchBox`, `SegmentedBar`, `CardPanel` |
 | Text | `HeaderLarge`, `HeaderMedium`, `HeaderSmall`, `TitleLabel`, `SectionLabel`, `SecondaryLabel`, `CaptionLabel` |
-| Inputs | `BareLineEdit`, `SidebarTree`, `SidebarList`, `PlainTree`, `PlainList` |
+| Inputs | `BareLineEdit`, `SidebarTree`, `SidebarList`, `PlainTree`, `FileTree`, `PlainList` |
 
 Line icons are available from the theme, for example
 `theme.get_icon("search", "Icons")`. The same set exists as `IconsSecondary`,
@@ -97,6 +97,52 @@ godot --path . -- --theme=macos27_dark --os=win --screen=files --shot=<file.png>
 Add `--hover=x,y` (and `--click`) to move the pointer over a control first,
 `--scale=1.5` for a high-DPI capture, or `--size=900x600` for another window
 size.
+
+## File explorer
+
+`explorer/` is a working file manager built on the themes: the Files demo
+screen, but on the real filesystem.
+
+```
+godot --path . res://explorer/explorer.tscn
+```
+
+It starts in your home folder, in the layout and light or dark theme that match
+your system, and remembers what you change (theme, layout, view, sorting,
+pinned folders) in `user://explorer.cfg`.
+
+| Area | What it does |
+| --- | --- |
+| Getting around | Back, forward and up (also the mouse side buttons), a clickable breadcrumb, typed paths (Ctrl+L or click the empty part of the address box), places, pinned folders and drives in the sidebar, tabs |
+| Views | Details list with sortable columns, icon grid with image thumbnails, a preview pane with file facts, pictures and the start of text files, hidden items |
+| Search | Filters the folder as you type; turn on *Search subfolders* in the `…` menu to search everything below it |
+| Selection | Click, Ctrl+click, Shift+click, Ctrl+A; the status bar totals what is selected |
+| File actions | Open, cut, copy, paste, rename, new folder, new text document, move to the bin, delete permanently, copy path, show in the system file manager, open a terminal here |
+| Drag and drop | Drag onto a folder or a sidebar place to move, hold Ctrl to copy; files dropped from other programs are copied in |
+
+Copying, moving and deleting run in the background with a progress bar and a
+Cancel button. Nothing is ever overwritten: a clashing name becomes
+`name (2)`, and a copy beside its original becomes `name - Copy`. Both deletes
+ask first. The folder refreshes by itself when another program changes it.
+
+| Key | Action |
+| --- | --- |
+| Alt+Left / Alt+Right / Alt+Up, Backspace | Back / forward / up |
+| Enter, F2, Delete, Shift+Delete | Open, rename, move to bin, delete permanently |
+| Ctrl+C / X / V / A | Copy, cut, paste, select all |
+| Ctrl+Shift+N, Ctrl+T, Ctrl+W, Ctrl+Tab | New folder, new tab, close tab, next tab |
+| Ctrl+L, Ctrl+F, F5 | Type a path, search, refresh |
+
+Options after `--`: `--dir=<folder>`, `--theme=<id>`, `--os=mac|win`,
+`--view=details|icons`, `--preview`, `--select=<name,name>`, `--no-prefs`,
+`--shot=<file.png>`.
+
+`tools/test_explorer.gd` runs the actions against an empty sandbox folder you
+pass it.
+
+Not there yet: undo, file properties and permissions, archives, network
+locations, and dragging files out to other programs. The clipboard is the
+explorer's own, so cut and copy don't cross over to the system file manager.
 
 ## Editing themes
 

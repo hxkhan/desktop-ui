@@ -40,6 +40,10 @@ const GLYPHS := {
 	"sliders": '<path d="M2 5h6M12 5h2M2 11h2M8 11h6"/><circle cx="10" cy="5" r="1.75"/><circle cx="6" cy="11" r="1.75"/>',
 	"trash": '<path d="M3 4.5h10M6 4.5V3h4v1.5M4.5 4.5l.5 8.5h6l.5-8.5"/>',
 	"copy": '<rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M3.5 10.5h-1v-8h8v1"/>',
+	"scissors": '<circle cx="4" cy="4.5" r="1.75"/><circle cx="4" cy="11.5" r="1.75"/><path d="M5.5 5.5L13.5 12M5.5 10.5L13.5 4"/>',
+	"paste": '<rect x="3.5" y="3" width="9" height="11" rx="1.5"/><rect x="6" y="1.75" width="4" height="2.5" rx="0.75"/>',
+	"terminal": '<rect x="1.75" y="2.75" width="12.5" height="10.5" rx="1.5"/><path d="M4.5 6.5l2 1.75-2 1.75M8.5 10.5h3"/>',
+	"pin": '<path d="M6 2.5h4l-.5 4 2 2.5h-7l2-2.5zM8 9v4.5"/>',
 	"sidebar": '<rect x="2" y="3" width="12" height="10" rx="2"/><path d="M6 3v10"/>',
 	"share": '<path d="M8 10V2M5 4.5L8 2l3 2.5M5 7.5H3.5v6h9v-6H11"/>',
 	"ellipsis": '<circle cx="3.5" cy="8" r="0.6"/><circle cx="8" cy="8" r="0.6"/><circle cx="12.5" cy="8" r="0.6"/>',
@@ -602,6 +606,16 @@ func _lists() -> void:
 	k.variation("PlainTree", "Tree")
 	k.st("PlainTree", "panel", k.empty({"m": 0}))
 	k.cn("PlainTree", "v_separation", S.row_pad + 1)
+	# Multi-select file list: Tree selects cell by cell, so the cells must
+	# join into one unbroken row.
+	k.variation("FileTree", "Tree")
+	k.st("FileTree", "panel", k.empty({"m": 0}))
+	k.cn("FileTree", "v_separation", S.row_pad + 1)
+	k.cn("FileTree", "h_separation", 0)
+	k.cn("FileTree", "inner_item_margin_left", 6)
+	k.cn("FileTree", "inner_item_margin_right", 8)
+	k.st_many("FileTree", ["selected", "selected_focus", "hovered_selected", "hovered_selected_focus"], k.flat(S.row_sel, 0))
+	k.st("FileTree", "hovered", k.flat(S.row_hover, 0))
 	k.variation("PlainList", "ItemList")
 	k.st("PlainList", "panel", k.empty({"m": 0}))
 
@@ -737,6 +751,10 @@ func _panels() -> void:
 	k.st("WindowPanel", "panel", k.flat(S.bg, S.r_window, {"border": 1, "border_color": S.window_border, "shadow": 44, "shadow_color": S.window_shadow, "shadow_offset": Vector2(0, 18)}))
 
 	# Background for the contents of a plain Window (its viewport is opaque).
+	# Plain window fill for an app that runs in a real OS window.
+	k.variation("WindowBackground", "PanelContainer")
+	k.st("WindowBackground", "panel", k.flat(S.bg, 0))
+
 	k.variation("WindowBody", "PanelContainer")
 	k.st("WindowBody", "panel", k.flat(S.bg, 0, {"corners": [0, 0, S.r_window, S.r_window], "mh": 16, "mt": 6, "mb": 16}))
 
