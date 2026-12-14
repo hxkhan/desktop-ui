@@ -59,6 +59,9 @@ var _search_id := 0
 var _searching := false
 var _signature := 0
 var _mirroring := false
+var _row_events := {}
+var _editing_path := false
+var _rows_pending := false
 var _building := false
 
 var _root: Control
@@ -67,6 +70,7 @@ var _grid: ItemList
 var _places: Tree
 var _place_paths := {}
 var _crumb_host: Control
+var _crumb_scroll: ScrollContainer
 var _status: Label
 var _selection: Label
 var _space: Label
@@ -224,6 +228,12 @@ func _build() -> void:
 	_up = _tool("arrow_up", "Up one level (Alt+Up)", _go_up)
 	_crumb_host = UI.hbox([], 2)
 	_crumb_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# A long path scrolls inside its box instead of widening the window.
+	_crumb_scroll = ScrollContainer.new()
+	_crumb_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_crumb_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_crumb_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_crumb_scroll.add_child(_crumb_host)
 	_status = UI.label("", "CaptionLabel")
 	_selection = UI.label("", "CaptionLabel")
 	_space = UI.label("", "CaptionLabel")
@@ -285,7 +295,7 @@ func _views() -> Control:
 
 
 func _build_win(search: Control) -> Control:
-	var address := UI.hbox([_back, _forward, _up, _tool("reload", "Refresh (F5)", _refresh), UI.expand(UI.panel("SearchBox", _crumb_host)), search], 6)
+	var address := UI.hbox([_back, _forward, _up, _tool("reload", "Refresh (F5)", _refresh), UI.expand(UI.panel("SearchBox", _crumb_scroll)), search], 6)
 	var bar := PanelContainer.new()
 	bar.add_theme_stylebox_override("panel", UI.chrome_box(theme))
 	bar.add_child(UI.margin(address, 10, 7, 10, 7))
@@ -322,7 +332,7 @@ func _build_mac(search: Control) -> Control:
 		_tool("share", "Show in system file manager", _reveal), _sort_button(), _options_button(),
 	], 0))
 	var toolbar := UI.hbox([nav, _title, UI.spacer(), views, actions, search], 10)
-	var footer := UI.hbox([_crumb_host, _selection, _progress, _cancel, _status, _space], 12)
+	var footer := UI.hbox([_crumb_scroll, _selection, _progress, _cancel, _status, _space], 12)
 	# Tabs appear once there is more than one, as in Finder.
 	_tab_row.visible = _tabs.size() > 1
 	var main := UI.vbox([
@@ -483,7 +493,7 @@ func _on_grid_empty(pos: Vector2, button: int) -> void:
 	_grid.deselect_all()
 	_selection_changed()
 	if button == MOUSE_BUTTON_RIGHT:
-		_popup_context(_grid.get_screen_position() + pos, false)
+		_popup_context.call_deferred(_grid.get_screen_position() + pos, false)
 
 
 func _make_places() -> Tree:
@@ -515,6 +525,16 @@ func _make_places() -> Tree:
 
 
 # --- Tabs --------------------------------------------------------------------
+
+## Makes the tab strip as wide as its tabs, up to the window, so that the
+## new-tab button sits beside the last tab and tabs only scroll when they must.
+func _fit_tabs() -> void:
+	_tab_bar.clip_tabs = false
+	_tab_bar.custom_minimum_size.x = 0
+	var wanted := _tab_bar.get_combined_minimum_size().x
+	_tab_bar.clip_tabs = true
+	_tab_bar.custom_minimum_size.x = minf(wanted, maxf(200.0, size.x - 80.0))
+
 
 func _store_tab() -> void:
 	if _tab < _tabs.size():
@@ -634,6 +654,7 @@ func _reload(select: Array = []) -> void:
 	get_window().title = FS.title(_path)
 	if _tab < _tab_bar.tab_count:
 		_tab_bar.set_tab_title(_tab, FS.title(_path))
+	_fit_tabs()
 	_space.text = FS.free_space(_path)
 	_show_crumbs()
 	_mark_place()
@@ -642,6 +663,7 @@ func _reload(select: Array = []) -> void:
 
 ## Puts `_shown` into the visible view.
 func _fill(select: Array = []) -> void:
+	_row_events.clear()
 	_list.clear()
 	_grid.clear()
 	var root := _list.create_item()
@@ -743,7 +765,9 @@ func _check_for_changes() -> void:
 
 
 func _show_crumbs() -> void:
+	_editing_path = false
 	for c in _crumb_host.get_children():
+		_crumb_host.remove_child(c)
 		c.queue_free()
 	var parts := FS.crumbs(_path)
 	for i in parts.size():
@@ -761,6 +785,14 @@ func _show_crumbs() -> void:
 	blank.mouse_default_cursor_shape = Control.CURSOR_IBEAM
 	blank.gui_input.connect(_on_blank_input)
 	_crumb_host.add_child(blank)
+	_show_path_end.call_deferred()
+
+
+## Keeps the current folder, the end of the path, in view.
+func _show_path_end() -> void:
+	await get_tree().process_frame
+	if is_instance_valid(_crumb_scroll):
+		_crumb_scroll.scroll_horizontal = int(_crumb_scroll.get_h_scroll_bar().max_value)
 
 
 func _on_blank_input(event: InputEvent) -> void:
@@ -770,16 +802,24 @@ func _on_blank_input(event: InputEvent) -> void:
 
 func _edit_path() -> void:
 	for c in _crumb_host.get_children():
+		_crumb_host.remove_child(c)
 		c.queue_free()
+	_editing_path = true
 	var edit := LineEdit.new()
 	edit.theme_type_variation = "BareLineEdit"
 	edit.text = _path.replace("/", "\\") if FS.is_windows() else _path
 	edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	edit.text_submitted.connect(_path_typed)
-	edit.focus_exited.connect(_show_crumbs)
+	edit.focus_exited.connect(_path_edit_left)
 	_crumb_host.add_child(edit)
 	edit.grab_focus.call_deferred()
 	edit.select_all.call_deferred()
+
+
+## Clicking away from the typed path brings the breadcrumb back.
+func _path_edit_left() -> void:
+	if _editing_path:
+		_show_crumbs.call_deferred()
 
 
 func _path_typed(text: String) -> void:
@@ -810,12 +850,28 @@ func _select_row(it: TreeItem, on: bool) -> void:
 	_mirroring = false
 
 
-## Tree selects single cells in multi mode; keep whole rows in step.
+## Tree selects single cells in multi mode; keep whole rows in step. The
+## change is applied after Tree has finished its own pass over the cells,
+## because it would otherwise undo it.
 func _on_tree_multi(item: TreeItem, _column: int, selected: bool) -> void:
 	if _mirroring:
 		return
-	_select_row(item, selected)
-	_selection_changed.call_deferred()
+	if selected or not _row_events.has(item):
+		_row_events[item] = selected
+	if not _rows_pending:
+		_rows_pending = true
+		_apply_rows.call_deferred()
+
+
+func _apply_rows() -> void:
+	_rows_pending = false
+	if _row_events.is_empty():
+		return
+	for item in _row_events:
+		if is_instance_valid(item):
+			_select_row(item, _row_events[item])
+	_row_events.clear()
+	_selection_changed()
 
 
 func _selected_entries() -> Array:
@@ -1053,6 +1109,7 @@ func _on_place_clicked(pos: Vector2, button: int) -> void:
 
 
 func _on_list_click(pos: Vector2, button: int) -> void:
+	_apply_rows()
 	if button == MOUSE_BUTTON_RIGHT:
 		_popup_context(_list.get_screen_position() + pos, true)
 
@@ -1061,7 +1118,8 @@ func _on_empty_click(pos: Vector2, button: int) -> void:
 	_list.deselect_all()
 	_selection_changed()
 	if button == MOUSE_BUTTON_RIGHT:
-		_popup_context(_list.get_screen_position() + pos, false)
+		# Opened after input handling ends; opened inside it, the menu closes again.
+		_popup_context.call_deferred(_list.get_screen_position() + pos, false)
 
 
 func _menu_item(glyph: String, text: String, id: int, enabled: bool = true) -> void:
@@ -1246,6 +1304,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 # --- Drag and drop -----------------------------------------------------------
 
 func _drag_start(_pos: Vector2) -> Variant:
+	_apply_rows()
 	var sel := _selected_entries()
 	if sel.is_empty() or _path == FS.COMPUTER:
 		return null
@@ -1315,6 +1374,7 @@ func _on_os_drop(files: PackedStringArray) -> void:
 # --- File actions ------------------------------------------------------------
 
 func _open_selected() -> void:
+	_apply_rows()
 	var sel := _selected_entries()
 	if sel.is_empty():
 		return

@@ -137,8 +137,12 @@ Options after `--`: `--dir=<folder>`, `--theme=<id>`, `--os=mac|win`,
 `--view=details|icons`, `--preview`, `--select=<name,name>`, `--no-prefs`,
 `--shot=<file.png>`.
 
-`tools/test_explorer.gd` runs the actions against an empty sandbox folder you
-pass it.
+Two tests, each taking a new or empty sandbox folder after `--`:
+`tools/test_explorer.gd` (headless) checks the file actions, and
+`tools/test_explorer_input.gd` (needs a window) drives the explorer with
+simulated clicks and key presses. Both create, move and delete files inside
+that folder, so never point them at a folder you care about; the input test
+refuses a folder that is not empty and stops if it ever finds itself outside it.
 
 Not there yet: undo, file properties and permissions, archives, network
 locations, and dragging files out to other programs. The clipboard is the
