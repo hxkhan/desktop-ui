@@ -133,8 +133,19 @@ ask first. The folder refreshes by itself when another program changes it.
 | Ctrl+Shift+N, Ctrl+T, Ctrl+W, Ctrl+Tab | New folder, new tab, close tab, next tab |
 | Ctrl+L, Ctrl+F, F5 | Type a path, search, refresh |
 
+On Windows the explorer draws its own window frame, so the tabs sit in the
+title bar as they do in File Explorer (in the macOS layout: working traffic
+lights, and the toolbar moves the window). `native/window_frame.c`, a small
+extension taken from Locus, tells Windows where that title bar is, so moving,
+snapping, double-click to maximise, the right-click window menu, edge resizing
+and the snap layouts over maximise all behave as on a native window. Rebuild
+it with `native/build.ps1` (needs Zig). Without the DLL the explorer falls back
+to moving and resizing the window itself; `--native-frame` keeps the system
+title bar. Other platforms and the editor's embedded window keep theirs too.
+
 Options after `--`: `--dir=<folder>`, `--theme=<id>`, `--os=mac|win`,
 `--view=details|icons`, `--preview`, `--select=<name,name>`, `--no-prefs`,
+`--native-frame`,
 `--shot=<file.png>`.
 
 Two tests, each taking a new or empty sandbox folder after `--`:

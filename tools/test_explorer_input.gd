@@ -144,6 +144,18 @@ func _init() -> void:
 	ex._go(box)
 	await frames(5)
 
+	# The window's own frame (Windows only)
+	if ex._chrome:
+		await frames(3)
+		check("the window draws its own frame", root.borderless)
+		check("Windows handles the title bar strip", ex._chrome.native)
+		var drag: Control = ex._chrome._drag
+		check("the title bar has an empty stretch to drag", is_instance_valid(drag) and drag.size.x > 100 and drag.global_position.y < 24)
+		if ex._win:
+			var buttons: Control = ex._chrome._buttons
+			check("window buttons sit in the top-right corner", is_instance_valid(buttons) and absf(buttons.global_position.x + buttons.size.x - root.size.x) < 1 and buttons.global_position.y == 0)
+			check("tabs share the title bar row", absf(ex._tab_bar.global_position.y - buttons.global_position.y) < 8 and ex._tab_bar.global_position.x + ex._tab_bar.size.x < drag.global_position.x + 60)
+
 	# Mouse selection
 	await click(row("apple.md"))
 	check("click selects a row", sel() == ["apple.md"])

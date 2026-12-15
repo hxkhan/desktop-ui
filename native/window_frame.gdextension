@@ -1,0 +1,7 @@
+; Native title-bar behaviour for the explorer's frameless window on Windows; see window_frame.c.
+[configuration]
+entry_symbol = "window_frame_init"
+compatibility_minimum = "4.7"
+
+[libraries]
+windows.x86_64 = "res://native/bin/window_frame.dll"

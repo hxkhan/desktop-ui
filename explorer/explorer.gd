@@ -5,11 +5,13 @@ extends Control
 ##   godot --path . res://explorer/explorer.tscn
 ## Options after `--`: --dir=<folder> --theme=<id> --os=mac|win --view=details|icons
 ##   --preview --shot=<file.png> --no-prefs (ignore and do not write saved settings)
+##   --native-frame (keep the system title bar on Windows)
 
 const UI := preload("res://showcase/ui.gd")
 const FS := preload("res://explorer/fs.gd")
 const Job := preload("res://explorer/job.gd")
 const Thumbs := preload("res://explorer/thumbs.gd")
+const Chrome := preload("res://explorer/window_chrome.gd")
 
 const PREFS := "user://explorer.cfg"
 const SEARCH_LIMIT := 1000
@@ -37,6 +39,8 @@ var _show_preview := false
 var _recursive := false
 var _pinned: Array = []
 var _use_prefs := true
+## The explorer's own title bar and window buttons; null with the system frame.
+var _chrome: Chrome
 
 # Tabs. The current tab's state lives in the three variables below.
 var _tabs: Array = []
@@ -116,6 +120,10 @@ func _ready() -> void:
 		_view = args.view
 	if args.has("preview"):
 		_show_preview = true
+
+	if Chrome.wanted() and not args.has("native-frame"):
+		_chrome = Chrome.new()
+		add_child(_chrome)
 
 	_context = PopupMenu.new()
 	_context.id_pressed.connect(_on_menu)
@@ -270,7 +278,7 @@ func _build() -> void:
 	_tab_bar.current_tab = _tab
 	_tab_bar.tab_changed.connect(_switch_tab)
 	_tab_bar.tab_close_pressed.connect(_close_tab)
-	_tab_row = UI.hbox([_tab_bar, _tool("plus", "New tab (Ctrl+T)", _new_tab.bind("")), UI.spacer()], 4)
+	_tab_row = UI.hbox([_tab_bar, _tool("plus", "New tab (Ctrl+T)", _new_tab.bind(""))], 4)
 
 	var search := UI.search_box(theme, "Search")
 	search.custom_minimum_size = Vector2(220, 0)
@@ -314,7 +322,17 @@ func _build_win(search: Control) -> Control:
 	var layer := UI.panel("LayerPanel", UI.vbox([
 		UI.margin(commands, 10, 5, 10, 5), HSeparator.new(), content, HSeparator.new(), UI.margin(status, 14, 4, 14, 6),
 	], 0))
-	return UI.vbox([UI.margin(_tab_row, 8, 4, 8, 0), bar, HSeparator.new(), UI.expand(layer, true, true)], 0)
+	# The tab strip is the title bar: tabs, then empty space that moves the
+	# window, then the window buttons.
+	var top: Control
+	if _chrome:
+		var drag := _chrome.new_drag_area()
+		var buttons := _chrome.new_caption_buttons()
+		top = UI.hbox([UI.margin(_tab_row, 8, 4, 0, 0), drag, buttons], 0)
+		_chrome.track(top, drag, buttons)
+	else:
+		top = UI.margin(UI.hbox([_tab_row, UI.spacer()], 0), 8, 4, 8, 0)
+	return UI.vbox([top, bar, HSeparator.new(), UI.expand(layer, true, true)], 0)
 
 
 func _build_mac(search: Control) -> Control:
@@ -331,18 +349,28 @@ func _build_mac(search: Control) -> Control:
 		_up, _tool("new_folder", "New folder", _new_folder),
 		_tool("share", "Show in system file manager", _reveal), _sort_button(), _options_button(),
 	], 0))
-	var toolbar := UI.hbox([nav, _title, UI.spacer(), views, actions, search], 10)
+	# The empty stretch of the toolbar moves the window, as in Finder.
+	var gap: Control = _chrome.new_drag_area() if _chrome else UI.spacer()
+	var toolbar := UI.hbox([nav, _title, gap, views, actions, search], 10)
 	var footer := UI.hbox([_crumb_scroll, _selection, _progress, _cancel, _status, _space], 12)
 	# Tabs appear once there is more than one, as in Finder.
 	_tab_row.visible = _tabs.size() > 1
+	var toolbar_box := UI.margin(toolbar, 14, 11, 14, 8)
+	var tabs := UI.hbox([_tab_row, UI.spacer()], 0)
+	tabs.visible = _tab_row.visible
 	var main := UI.vbox([
-		UI.margin(toolbar, 14, 11, 14, 8),
-		UI.margin(_tab_row, 12, 0, 12, 4),
+		toolbar_box,
+		UI.margin(tabs, 12, 0, 12, 4),
 		UI.expand(UI.hbox([UI.expand(UI.margin(_views(), 10, 0, 10, 0)), _preview], 0), true, true),
 		HSeparator.new(),
 		UI.margin(footer, 12, 3, 16, 5),
 	], 0)
-	var side := UI.panel("SidebarPanel", _places)
+	var side_content: Control = _places
+	if _chrome:
+		_chrome.track(toolbar_box, gap)
+		var lights := UI.hbox([_chrome.new_traffic_lights(), _chrome.new_drag_area()], 0)
+		side_content = UI.vbox([UI.margin(lights, 10, 10, 0, 8), UI.expand(_places, true, true)], 0)
+	var side := UI.panel("SidebarPanel", side_content)
 	return UI.hbox([side, UI.expand(UI.panel("DetailPanel", main))], 0)
 
 
