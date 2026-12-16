@@ -120,6 +120,13 @@ pinned folders) in `user://explorer.cfg`.
 | File actions | Open, cut, copy, paste, rename, new folder, new text document, move to the bin, delete permanently, copy path, show in the system file manager, open a terminal here |
 | Drag and drop | Drag onto a folder or a sidebar place to move, hold Ctrl to copy; files dropped from other programs are copied in |
 
+Tabs work as they do in File Explorer and in a browser. Each keeps its own
+folder, history, search, selection and scroll position. Middle-click a folder,
+or pick *Open in new tab*, to open it in the background; drag a tab to reorder
+it; middle-click a tab or use its × to close it; right-click a tab for close
+others, close to the right and duplicate. Files held over a tab bring it
+forward. Closing the last tab closes the window.
+
 Copying, moving and deleting run in the background with a progress bar and a
 Cancel button. Nothing is ever overwritten: a clashing name becomes
 `name (2)`, and a copy beside its original becomes `name - Copy`. Both deletes
@@ -130,7 +137,9 @@ ask first. The folder refreshes by itself when another program changes it.
 | Alt+Left / Alt+Right / Alt+Up, Backspace | Back / forward / up |
 | Enter, F2, Delete, Shift+Delete | Open, rename, move to bin, delete permanently |
 | Ctrl+C / X / V / A | Copy, cut, paste, select all |
-| Ctrl+Shift+N, Ctrl+T, Ctrl+W, Ctrl+Tab | New folder, new tab, close tab, next tab |
+| Ctrl+Shift+N | New folder |
+| Ctrl+T, Ctrl+W | New tab (at Home), close tab |
+| Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+1…9 | Next tab, previous tab, tab by position (9 is the last) |
 | Ctrl+L, Ctrl+F, F5 | Type a path, search, refresh |
 
 On Windows the explorer draws its own window frame, so the tabs sit in the

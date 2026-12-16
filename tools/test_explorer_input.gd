@@ -109,6 +109,17 @@ func place(name: String) -> Vector2:
 	return Vector2(-1, -1)
 
 
+func tab_count() -> int:
+	return ex._tab_strip.tab_count() if ex._tab_strip else ex._tab_bar.tab_count
+
+
+## Centre of a tab, in window coordinates.
+func tab_centre(index: int) -> Vector2:
+	if ex._tab_strip:
+		return ex._tab_strip.tab_rect(index).get_center() - Vector2(20, 0)
+	return ex._tab_bar.global_position + ex._tab_bar.get_tab_rect(index).get_center()
+
+
 func sel() -> Array:
 	return ex._selected_names()
 
@@ -154,7 +165,7 @@ func _init() -> void:
 		if ex._win:
 			var buttons: Control = ex._chrome._buttons
 			check("window buttons sit in the top-right corner", is_instance_valid(buttons) and absf(buttons.global_position.x + buttons.size.x - root.size.x) < 1 and buttons.global_position.y == 0)
-			check("tabs share the title bar row", absf(ex._tab_bar.global_position.y - buttons.global_position.y) < 8 and ex._tab_bar.global_position.x + ex._tab_bar.size.x < drag.global_position.x + 60)
+			check("tabs share the title bar row", absf(ex._tab_row.global_position.y - buttons.global_position.y) < 12 and ex._tab_row.global_position.x + ex._tab_row.size.x <= drag.global_position.x + 1)
 
 	# Mouse selection
 	await click(row("apple.md"))
@@ -261,6 +272,7 @@ func _init() -> void:
 		await key(KEY_ENTER)
 		await frames(3)
 	check("typing a path and Enter goes there", ex._path.ends_with("/beta"))
+	await frames(6)  # the breadcrumb scrolls to its end a frame after it is rebuilt
 	var crumb: Button = null
 	for c in ex._crumb_host.get_children():
 		if c is Button and c.text == box.get_file() and not c.is_queued_for_deletion():
@@ -322,18 +334,75 @@ func _init() -> void:
 
 	await key(KEY_T, true)
 	await frames(4)
-	check("Ctrl+T opens a tab", ex._tabs.size() == 2 and ex._tab_bar.tab_count == 2)
+	check("Ctrl+T opens a tab", ex._tabs.size() == 2 and tab_count() == 2)
 	await click(place("This PC" if ex._win else "Home"))
 	await frames(3)
 	check("clicking a sidebar place goes there", ex._path == ("" if ex._win else ex.FS.home()))
 	await shot("tabs")
-	var tab0: Rect2 = ex._tab_bar.get_tab_rect(0)
-	await click(ex._tab_bar.global_position + tab0.get_center())
+	await click(tab_centre(0))
 	await frames(3)
 	check("clicking a tab switches to it", ex._tab == 0 and ex._path == box)
 	await key(KEY_W, true)
 	await frames(4)
-	check("Ctrl+W closes the tab", ex._tabs.size() == 1)
+	check("Ctrl+W closes the tab", ex._tabs.size() == 1 and tab_count() == 1)
+
+	# Tabs behave like Explorer's and a browser's.
+	ex._go(box)
+	await frames(3)
+	move(row("Alpha"))
+	mouse(row("Alpha"), MOUSE_BUTTON_MIDDLE, true)
+	await frames(1)
+	mouse(row("Alpha"), MOUSE_BUTTON_MIDDLE, false)
+	await frames(4)
+	check("middle-click opens a folder in a background tab", ex._tabs.size() == 2 and tab_count() == 2 and ex._tab == 0 and ex._path == box and ex._tabs[1].path.ends_with("/Alpha"))
+	await key(KEY_TAB, true)
+	check("Ctrl+Tab goes to the next tab", ex._tab == 1 and ex._path.ends_with("/Alpha"))
+	await key(KEY_TAB, true, true)
+	check("Ctrl+Shift+Tab goes back", ex._tab == 0 and ex._path == box)
+	await key(KEY_T, true)
+	await frames(4)
+	check("Ctrl+T opens Home in front", ex._tabs.size() == 3 and ex._tab == 2 and ex._path == ex.FS.home())
+	await key(KEY_1, true)
+	check("Ctrl+1 picks the first tab", ex._tab == 0 and ex._path == box)
+	await key(KEY_9, true)
+	check("Ctrl+9 picks the last tab", ex._tab == 2)
+	await key(KEY_1, true)
+	if ex._tab_strip:
+		# Drag the first tab to the end.
+		var start := tab_centre(0)
+		var finish := tab_centre(2)
+		move(start)
+		mouse(start, MOUSE_BUTTON_LEFT, true)
+		await frames(2)
+		for i in 10:
+			move(start.lerp(finish, (i + 1) / 10.0), true)
+			await frames(1)
+		mouse(finish, MOUSE_BUTTON_LEFT, false)
+		await frames(3)
+		check("dragging a tab reorders the strip", ex._tab == 2 and ex._path == box and ex._tabs[2].path == box and ex._tabs[0].path.ends_with("/Alpha"))
+		await click(tab_centre(0), MOUSE_BUTTON_RIGHT)
+		await frames(3)
+		check("right-click on a tab opens its menu", ex._context.visible and ex._context.get_item_text(1) == "Close other tabs")
+		await shot("tab_menu")
+		ex._context.hide()
+		ex._context.id_pressed.emit(ex.M.TAB_CLOSE_OTHERS)
+		await frames(4)
+		check("close other tabs keeps the clicked one", ex._tabs.size() == 1 and tab_count() == 1 and ex._path.ends_with("/Alpha"))
+		ex._go(box)
+		await frames(3)
+	else:
+		ex._keep_tabs(0, 0)
+		await frames(4)
+		ex._go(box)
+		await frames(3)
+
+	if ex._tab_strip:
+		await key(KEY_T, true)
+		await frames(4)
+		var x_button: Rect2 = ex._tab_strip.tab_rect(1)
+		await click(Vector2(x_button.end.x - 18, x_button.get_center().y))
+		await frames(4)
+		check("a tab's close button closes it", ex._tabs.size() == 1 and tab_count() == 1)
 
 	# Icon view with a real thumbnail, and the preview pane
 	ex._go(box)

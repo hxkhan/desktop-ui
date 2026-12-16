@@ -12,6 +12,7 @@ const FS := preload("res://explorer/fs.gd")
 const Job := preload("res://explorer/job.gd")
 const Thumbs := preload("res://explorer/thumbs.gd")
 const Chrome := preload("res://explorer/window_chrome.gd")
+const TabStrip := preload("res://explorer/tab_strip.gd")
 
 const PREFS := "user://explorer.cfg"
 const SEARCH_LIMIT := 1000
@@ -25,6 +26,7 @@ enum M {
 	OPEN, OPEN_TAB, OPEN_LOCATION, REVEAL, TERMINAL, CUT, COPY, PASTE, COPY_PATH, RENAME, TRASH, DELETE,
 	PIN, UNPIN, NEW_FOLDER, NEW_FILE, REFRESH, SELECT_ALL, HIDDEN, PREVIEW, VIEW_DETAILS, VIEW_ICONS,
 	RECURSIVE, NEW_TAB, CLOSE_TAB, LAYOUT_MAC, LAYOUT_WIN, PLACE_OPEN_TAB, PLACE_UNPIN,
+	TAB_CLOSE, TAB_CLOSE_OTHERS, TAB_CLOSE_RIGHT, TAB_DUPLICATE,
 	SORT_BASE = 100, THEME_BASE = 200,
 }
 
@@ -82,7 +84,8 @@ var _title: Label
 var _back: Button
 var _forward: Button
 var _up: Button
-var _tab_bar: TabBar
+var _tab_bar: TabBar  # macOS layout
+var _tab_strip: TabStrip  # Windows layout
 var _tab_row: Control
 var _progress: ProgressBar
 var _cancel: Button
@@ -97,6 +100,7 @@ var _rename_edit: LineEdit
 var _rename_entry := {}
 var _context_dir := ""
 var _context_place := ""
+var _context_tab := 0
 var _watch: Timer
 
 
@@ -267,18 +271,36 @@ func _build() -> void:
 	_preview = UI.hbox([VSeparator.new(), preview_scroll], 0)
 	_preview.visible = _show_preview
 
-	_tab_bar = TabBar.new()
-	_tab_bar.tab_close_display_policy = TabBar.CLOSE_BUTTON_SHOW_ACTIVE_ONLY
-	_tab_bar.clip_tabs = true
-	_tab_bar.max_tab_width = 220
-	_tab_bar.focus_mode = Control.FOCUS_NONE
-	_tab_bar.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_tab_bar = null
+	_tab_strip = null
+	var titles := []
 	for t in _tabs:
-		_tab_bar.add_tab(FS.title(t.path))
-	_tab_bar.current_tab = _tab
-	_tab_bar.tab_changed.connect(_switch_tab)
-	_tab_bar.tab_close_pressed.connect(_close_tab)
-	_tab_row = UI.hbox([_tab_bar, _tool("plus", "New tab (Ctrl+T)", _new_tab.bind(""))], 4)
+		titles.append(FS.title(t.path))
+	if _win:
+		_tab_strip = TabStrip.new(theme)
+		_tab_strip.set_tabs(titles, _tab)
+		_tab_strip.tab_selected.connect(_switch_tab)
+		_tab_strip.tab_close_pressed.connect(_close_tab)
+		_tab_strip.new_tab_pressed.connect(_new_home_tab)
+		_tab_strip.tab_moved.connect(_move_tab)
+		_tab_strip.tab_menu_requested.connect(_on_tab_menu)
+		_tab_row = _tab_strip
+	else:
+		_tab_bar = TabBar.new()
+		_tab_bar.tab_close_display_policy = TabBar.CLOSE_BUTTON_SHOW_ACTIVE_ONLY
+		_tab_bar.clip_tabs = true
+		_tab_bar.max_tab_width = 220
+		_tab_bar.focus_mode = Control.FOCUS_NONE
+		_tab_bar.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		for title in titles:
+			_tab_bar.add_tab(title)
+		_tab_bar.current_tab = _tab
+		_tab_bar.tab_changed.connect(_switch_tab)
+		_tab_bar.tab_close_pressed.connect(_close_tab)
+		_tab_bar.drag_to_rearrange_enabled = true
+		_tab_bar.active_tab_rearranged.connect(_on_bar_rearranged)
+		_tab_bar.tab_rmb_clicked.connect(_on_bar_menu)
+		_tab_row = UI.hbox([_tab_bar, _tool("plus", "New tab (Ctrl+T)", _new_home_tab)], 4)
 
 	var search := UI.search_box(theme, "Search")
 	search.custom_minimum_size = Vector2(220, 0)
@@ -328,10 +350,10 @@ func _build_win(search: Control) -> Control:
 	if _chrome:
 		var drag := _chrome.new_drag_area()
 		var buttons := _chrome.new_caption_buttons()
-		top = UI.hbox([UI.margin(_tab_row, 8, 4, 0, 0), drag, buttons], 0)
+		top = UI.hbox([UI.margin(_tab_row, 8, 8, 0, 0), drag, buttons], 0)
 		_chrome.track(top, drag, buttons)
 	else:
-		top = UI.margin(UI.hbox([_tab_row, UI.spacer()], 0), 8, 4, 8, 0)
+		top = UI.margin(UI.hbox([_tab_row, UI.spacer()], 0), 8, 8, 8, 0)
 	return UI.vbox([top, bar, HSeparator.new(), UI.expand(layer, true, true)], 0)
 
 
@@ -480,6 +502,7 @@ func _make_list() -> Tree:
 	t.item_mouse_selected.connect(_on_list_click)
 	t.empty_clicked.connect(_on_empty_click)
 	t.set_drag_forwarding(_drag_start, _can_drop.bind(t), _drop.bind(t))
+	t.gui_input.connect(_on_middle_click.bind(t))
 	return t
 
 
@@ -501,6 +524,7 @@ func _make_grid() -> ItemList:
 	g.item_clicked.connect(_on_grid_click)
 	g.empty_clicked.connect(_on_grid_empty)
 	g.set_drag_forwarding(_drag_start, _can_drop.bind(g), _drop.bind(g))
+	g.gui_input.connect(_on_middle_click.bind(g))
 	return g
 
 
@@ -549,6 +573,7 @@ func _make_places() -> Tree:
 	t.allow_rmb_select = true
 	t.item_mouse_selected.connect(_on_place_clicked)
 	t.set_drag_forwarding(Callable(), _can_drop.bind(t), _drop.bind(t))
+	t.gui_input.connect(_on_middle_click.bind(t))
 	return t
 
 
@@ -565,8 +590,11 @@ func _fit_tabs() -> void:
 
 
 func _store_tab() -> void:
-	if _tab < _tabs.size():
-		_tabs[_tab] = {"path": _path, "history": _history.duplicate(), "index": _hist_index}
+	if _tab < _tabs.size() and _list != null:
+		_tabs[_tab] = {
+			"path": _path, "history": _history.duplicate(), "index": _hist_index,
+			"filter": _filter, "selected": _selected_names(), "scroll": _scroll_value(),
+		}
 
 
 func _load_tab(i: int) -> void:
@@ -575,16 +603,82 @@ func _load_tab(i: int) -> void:
 	_path = t.path
 	_history = t.history.duplicate()
 	_hist_index = t.index
-	_filter = ""
+	_filter = t.get("filter", "")
 
 
-## Opens a tab on `path`, or on the current folder when it is empty.
-func _new_tab(path: String = "") -> void:
+## Shows the current tab as it was left: folder, search, selection and scroll.
+func _show_tab() -> void:
+	var t: Dictionary = _tabs[_tab]
+	if _tab_strip:
+		_tab_strip.set_current(_tab)
+	_search_field.text = _filter
+	_thumbs.clear_queue()
+	_notice = ""
+	_reload(t.get("selected", []))
+	_restore_scroll(t.get("scroll", 0.0))
+
+
+func _scroll_bar() -> VScrollBar:
+	var view: Control = _list if _view == "details" else _grid
+	for c in view.get_children(true):
+		if c is VScrollBar:
+			return c
+	return null
+
+
+func _scroll_value() -> float:
+	var bar := _scroll_bar()
+	return bar.value if bar else 0.0
+
+
+func _restore_scroll(value: float) -> void:
+	if value <= 0.0:
+		return
+	# The list knows its full height only after it has been laid out.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var bar := _scroll_bar()
+	if bar:
+		bar.value = value
+
+
+## Brings the tab strip in line with `_tabs`.
+func _tabs_changed() -> void:
+	if _tab_strip:
+		var titles := []
+		for t in _tabs:
+			titles.append(FS.title(t.path))
+		_tab_strip.set_tabs(titles, _tab)
+	else:
+		# The macOS strip appears and disappears with the tab count.
+		_build()
+
+
+## Opens a tab on `path`. A background tab opens without leaving this one, as
+## "Open in new tab" and a middle-click do.
+func _new_tab(path: String, background: bool = false) -> void:
 	_store_tab()
-	var p := path if path != "" else _path
-	_tabs.append({"path": p, "history": [p], "index": 0})
-	_load_tab(_tabs.size() - 1)
-	_build()
+	_tabs.append({"path": path, "history": [path], "index": 0})
+	if not background:
+		_load_tab(_tabs.size() - 1)
+	_tabs_changed()
+	if not background or _tab_bar:
+		_show_tab()
+
+
+## Ctrl+T and the + button: a new tab starts at Home.
+func _new_home_tab() -> void:
+	_new_tab(FS.home())
+
+
+func _duplicate_tab(i: int) -> void:
+	if i < 0 or i >= _tabs.size():
+		return
+	_store_tab()
+	_tabs.insert(i + 1, _tabs[i].duplicate(true))
+	_load_tab(i + 1)
+	_tabs_changed()
+	_show_tab()
 
 
 func _switch_tab(i: int) -> void:
@@ -592,22 +686,99 @@ func _switch_tab(i: int) -> void:
 		return
 	_store_tab()
 	_load_tab(i)
-	if _search_field.text != "":
-		_search_field.text = ""
-	_reload()
+	_show_tab()
 
 
+## Switches through whichever tab strip is showing.
+func _select_tab(i: int) -> void:
+	if _tab_bar:
+		_tab_bar.current_tab = i
+	else:
+		_switch_tab(i)
+
+
+## Closing the current tab moves to the one on its right, as browsers do.
 func _close_tab(i: int) -> void:
+	if i < 0 or i >= _tabs.size():
+		return
 	if _tabs.size() <= 1:
 		get_tree().quit()
 		return
 	_store_tab()
+	var was_current := i == _tab
 	_tabs.remove_at(i)
-	var next := _tab
-	if i < _tab or _tab >= _tabs.size():
-		next = _tab - 1
-	_load_tab(clampi(next, 0, _tabs.size() - 1))
-	_build()
+	_load_tab(clampi(_tab - 1 if i < _tab else _tab, 0, _tabs.size() - 1))
+	_tabs_changed()
+	if was_current or _tab_bar:
+		_show_tab()
+
+
+## Closes every tab outside first..last.
+func _keep_tabs(first: int, last: int) -> void:
+	_store_tab()
+	var current := clampi(_tab, first, last) - first
+	_tabs = _tabs.slice(first, last + 1)
+	_load_tab(current)
+	_tabs_changed()
+	_show_tab()
+
+
+## A tab was dragged to a new place in the strip.
+func _move_tab(from: int, to: int) -> void:
+	if from == to or from < 0 or to < 0 or from >= _tabs.size() or to >= _tabs.size():
+		return
+	_store_tab()
+	var moved: Dictionary = _tabs.pop_at(from)
+	_tabs.insert(to, moved)
+	if _tab == from:
+		_tab = to
+	elif from < _tab and _tab <= to:
+		_tab -= 1
+	elif to <= _tab and _tab < from:
+		_tab += 1
+	if _tab_strip:
+		_tab_strip.set_current(_tab)
+
+
+func _on_bar_rearranged(to: int) -> void:
+	_move_tab(_tab, to)
+
+
+func _on_tab_menu(index: int, at: Vector2) -> void:
+	_context_tab = index
+	_context.clear()
+	_context.add_item("Close tab", M.TAB_CLOSE)
+	_context.add_item("Close other tabs", M.TAB_CLOSE_OTHERS)
+	_context.set_item_disabled(1, _tabs.size() < 2)
+	_context.add_item("Close tabs to the right", M.TAB_CLOSE_RIGHT)
+	_context.set_item_disabled(2, index >= _tabs.size() - 1)
+	_context.add_separator()
+	_context.add_item("Duplicate tab", M.TAB_DUPLICATE)
+	_context.popup(Rect2i(Vector2i(get_screen_position() + at - global_position), Vector2i.ZERO))
+
+
+func _on_bar_menu(index: int) -> void:
+	_on_tab_menu(index, _tab_bar.global_position + _tab_bar.get_local_mouse_position())
+
+
+## A middle-click on a folder opens it in a background tab.
+func _on_middle_click(event: InputEvent, view: Control) -> void:
+	var mb := event as InputEventMouseButton
+	if mb == null or not mb.pressed or mb.button_index != MOUSE_BUTTON_MIDDLE:
+		return
+	if view == _places:
+		var place := _places.get_item_at_position(mb.position)
+		if place and _place_paths.has(place.get_text(0)):
+			_new_tab(_place_paths[place.get_text(0)], true)
+	elif view == _list:
+		var it := _list.get_item_at_position(mb.position)
+		if it and it.get_metadata(0).dir:
+			_new_tab(it.get_metadata(0).path, true)
+	else:
+		var i := _grid.get_item_at_position(mb.position, true)
+		if i >= 0 and _grid.get_item_metadata(i).dir:
+			_new_tab(_grid.get_item_metadata(i).path, true)
+	view.accept_event()
 
 
 # --- Navigation --------------------------------------------------------------
@@ -680,9 +851,11 @@ func _reload(select: Array = []) -> void:
 	_up.disabled = not FS.has_parent(_path)
 	_title.text = FS.title(_path)
 	get_window().title = FS.title(_path)
-	if _tab < _tab_bar.tab_count:
+	if _tab_strip:
+		_tab_strip.set_title(_tab, FS.title(_path))
+	elif _tab < _tab_bar.tab_count:
 		_tab_bar.set_tab_title(_tab, FS.title(_path))
-	_fit_tabs()
+		_fit_tabs()
 	_space.text = FS.free_space(_path)
 	_show_crumbs()
 	_mark_place()
@@ -1202,7 +1375,7 @@ func _popup_context(screen_pos: Vector2, on_item: bool) -> void:
 func _on_menu(id: int) -> void:
 	match id:
 		M.OPEN: _open_selected()
-		M.OPEN_TAB: _new_tab.call_deferred(_context_dir)
+		M.OPEN_TAB: _new_tab.call_deferred(_context_dir, true)
 		M.OPEN_LOCATION:
 			var e := _selected()
 			if not e.is_empty():
@@ -1225,7 +1398,7 @@ func _on_menu(id: int) -> void:
 		M.UNPIN:
 			_pinned.erase(_context_dir)
 			_changed_setting()
-		M.PLACE_OPEN_TAB: _new_tab.call_deferred(_context_place)
+		M.PLACE_OPEN_TAB: _new_tab.call_deferred(_context_place, true)
 		M.PLACE_UNPIN:
 			_pinned.erase(_context_place)
 			_changed_setting()
@@ -1233,7 +1406,11 @@ func _on_menu(id: int) -> void:
 		M.NEW_FILE: _new_file()
 		M.REFRESH: _refresh()
 		M.SELECT_ALL: _select_all()
-		M.NEW_TAB: _new_tab.call_deferred("")
+		M.NEW_TAB: _new_home_tab.call_deferred()
+		M.TAB_CLOSE: _close_tab.call_deferred(_context_tab)
+		M.TAB_CLOSE_OTHERS: _keep_tabs.call_deferred(_context_tab, _context_tab)
+		M.TAB_CLOSE_RIGHT: _keep_tabs.call_deferred(0, _context_tab)
+		M.TAB_DUPLICATE: _duplicate_tab.call_deferred(_context_tab)
 		M.CLOSE_TAB: _close_tab.call_deferred(_tab)
 		M.PREVIEW: _toggle_preview.call_deferred()
 		M.VIEW_DETAILS: _set_view.call_deferred("details")
@@ -1318,11 +1495,14 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	elif cmd and k.keycode == KEY_V:
 		_paste()
 	elif cmd and k.keycode == KEY_T:
-		_new_tab()
+		_new_home_tab()
 	elif cmd and k.keycode == KEY_W:
 		_close_tab(_tab)
 	elif cmd and k.keycode == KEY_TAB:
-		_tab_bar.current_tab = (_tab + 1) % _tabs.size()
+		_select_tab(posmod(_tab + (-1 if k.shift_pressed else 1), _tabs.size()))
+	elif cmd and k.keycode >= KEY_1 and k.keycode <= KEY_9:
+		# Ctrl+1 to 8 pick a tab by position; Ctrl+9 is the last one.
+		_select_tab(_tabs.size() - 1 if k.keycode == KEY_9 else mini(k.keycode - KEY_1, _tabs.size() - 1))
 	else:
 		handled = false
 	if handled:
