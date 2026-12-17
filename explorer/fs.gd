@@ -306,3 +306,31 @@ static func valid_name(name: String) -> bool:
 		if ch in name:
 			return false
 	return true
+
+
+## Names of the folders inside `path`, sorted as the file list sorts them.
+static func subfolders(path: String, show_hidden: bool) -> PackedStringArray:
+	var d := DirAccess.open(path)
+	if d == null:
+		return PackedStringArray()
+	d.include_hidden = show_hidden
+	var names := Array(d.get_directories())
+	if not show_hidden:
+		names = names.filter(func(n: String) -> bool: return not n.begins_with("."))
+	names.sort_custom(func(a: String, b: String) -> bool: return a.naturalnocasecmp_to(b) < 0)
+	return PackedStringArray(names)
+
+
+static func has_subfolders(path: String, show_hidden: bool) -> bool:
+	return not subfolders(path, show_hidden).is_empty()
+
+
+## True for a folder with nothing in it, or a file with nothing in it.
+static func is_blank(path: String) -> bool:
+	if DirAccess.dir_exists_absolute(path):
+		var d := DirAccess.open(path)
+		if d == null:
+			return false
+		d.include_hidden = true
+		return d.get_files().is_empty() and d.get_directories().is_empty()
+	return FileAccess.file_exists(path) and FileAccess.get_size(path) == 0

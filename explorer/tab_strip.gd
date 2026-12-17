@@ -26,6 +26,8 @@ var _tabs: Array[Tab] = []
 var _plus: Button
 var _fill: Color
 var _ink: Color
+var _dragged: Tab  # the tab under the cursor while it is being dragged
+var _settling := false  # tabs are still sliding to their slots
 
 
 func _init(theme_: Theme) -> void:
@@ -50,8 +52,10 @@ func _init(theme_: Theme) -> void:
 
 func _ready() -> void:
 	get_window().size_changed.connect(_fit)
-	# The flares and dividers follow the tabs once they have been laid out.
-	sort_children.connect(queue_redraw)
+	# The strip places its own tabs, so that a dragged one can follow the
+	# cursor while the others slide out of its way.
+	sort_children.connect(_place)
+	set_process(false)
 	_fit()
 
 
@@ -65,6 +69,8 @@ func set_tabs(titles: Array, selected: int) -> void:
 		_tabs.append(tab)
 		add_child(tab)
 		move_child(tab, i)
+	_dragged = null
+	_settling = false
 	_fit()
 	_refresh()
 
@@ -92,23 +98,71 @@ func _index_of(tab: Tab) -> int:
 	return _tabs.find(tab)
 
 
-## Moves a tab being dragged to whichever slot the mouse is over.
-func _drag_to(tab: Tab, mouse_x: float) -> void:
+## Where tab `index` rests.
+func _slot_x(index: int) -> float:
+	return index * _tabs[0].size.x if not _tabs.is_empty() else 0.0
+
+
+## Puts every tab where it is shown: in its slot, or wherever it has slid to.
+func _place() -> void:
+	for i in _tabs.size():
+		var tab := _tabs[i]
+		if tab != _dragged and not _settling:
+			tab.shown_x = _slot_x(i)
+		tab.position.x = tab.shown_x
+	queue_redraw()
+
+
+## A dragged tab follows the cursor; it takes the slot its middle is over, and
+## the tabs it passes slide the other way.
+func _drag_to(tab: Tab, mouse_x: float, grab: float) -> void:
 	var from := _tabs.find(tab)
-	var to := clampi(int((mouse_x - global_position.x) / maxf(tab.size.x, 1.0)), 0, _tabs.size() - 1)
-	if from < 0 or to == from:
+	if from < 0:
 		return
-	_tabs.remove_at(from)
-	_tabs.insert(to, tab)
-	move_child(tab, to)
-	if current == from:
-		current = to
-	elif from < current and current <= to:
-		current -= 1
-	elif to <= current and current < from:
-		current += 1
-	tab_moved.emit(from, to)
-	_refresh()
+	_dragged = tab
+	tab.z_index = 1
+	var width := maxf(tab.size.x, 1.0)
+	tab.shown_x = clampf(mouse_x - global_position.x - grab, 0.0, _slot_x(_tabs.size() - 1))
+	var to := clampi(roundi(tab.shown_x / width), 0, _tabs.size() - 1)
+	if to != from:
+		_tabs.remove_at(from)
+		_tabs.insert(to, tab)
+		move_child(tab, to)
+		if current == from:
+			current = to
+		elif from < current and current <= to:
+			current -= 1
+		elif to <= current and current < from:
+			current += 1
+		tab_moved.emit(from, to)
+	_settling = true
+	set_process(true)
+	_place()
+
+
+## The dragged tab was let go: it slides into its slot.
+func _drag_ended() -> void:
+	if _dragged:
+		_dragged.z_index = 0
+	_dragged = null
+
+
+func _process(delta: float) -> void:
+	var moving := _dragged != null
+	for i in _tabs.size():
+		var tab := _tabs[i]
+		if tab == _dragged:
+			continue
+		var target := _slot_x(i)
+		tab.shown_x = lerpf(tab.shown_x, target, minf(1.0, delta * 22.0))
+		if absf(tab.shown_x - target) < 0.5:
+			tab.shown_x = target
+		else:
+			moving = true
+	_settling = moving
+	_place()
+	if not moving:
+		set_process(false)
 
 
 func _refresh() -> void:
@@ -132,7 +186,7 @@ func _draw() -> void:
 		return
 	# Thin dividers between tabs that are neither active nor hovered.
 	for i in _tabs.size() - 1:
-		if i == current or i + 1 == current or _tabs[i].hovered or _tabs[i + 1].hovered:
+		if _settling or i == current or i + 1 == current or _tabs[i].hovered or _tabs[i + 1].hovered:
 			continue
 		var x := _tabs[i].position.x + _tabs[i].size.x
 		draw_line(Vector2(x, 9), Vector2(x, HEIGHT - 9), Color(_ink, 0.18), 1.0)
@@ -157,6 +211,8 @@ func _flare(corner: Vector2, side: float) -> PackedVector2Array:
 ## One tab: folder icon, title and close button.
 class Tab extends MarginContainer:
 	var hovered := false
+	var shown_x := 0.0  # where the strip draws this tab
+	var _grab := 0.0  # where on the tab the press landed
 	var _strip: Control
 	var _label: Label
 	var _icon: TextureRect
@@ -234,9 +290,12 @@ class Tab extends MarginContainer:
 		if mb and mb.button_index == MOUSE_BUTTON_LEFT:
 			# Chosen on press, as browser tabs are; holding on lets it be dragged.
 			_press_x = mb.global_position.x if mb.pressed else NAN
+			_grab = mb.position.x
 			_dragging = false
 			if mb.pressed:
 				_strip.tab_selected.emit(_strip._index_of(self))
+			else:
+				_strip._drag_ended()
 			accept_event()
 		elif mb and mb.pressed and mb.button_index == MOUSE_BUTTON_MIDDLE:
 			_on_close()
@@ -248,7 +307,7 @@ class Tab extends MarginContainer:
 			if absf(mm.global_position.x - _press_x) > 8.0:
 				_dragging = true
 			if _dragging:
-				_strip._drag_to(self, mm.global_position.x)
+				_strip._drag_to(self, mm.global_position.x, _grab)
 
 	## Files held over a tab for a moment bring it forward, so they can be
 	## dropped into its folder.

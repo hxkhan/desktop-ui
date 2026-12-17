@@ -13,6 +13,10 @@ const Job := preload("res://explorer/job.gd")
 const Thumbs := preload("res://explorer/thumbs.gd")
 const Chrome := preload("res://explorer/window_chrome.gd")
 const TabStrip := preload("res://explorer/tab_strip.gd")
+const Properties := preload("res://explorer/properties.gd")
+const SysClip := preload("res://explorer/sys_clipboard.gd")
+const UNDO_LIMIT := 50
+const FOLDER_TINT := Color("e8a33d")
 
 const PREFS := "user://explorer.cfg"
 const SEARCH_LIMIT := 1000
@@ -27,6 +31,7 @@ enum M {
 	PIN, UNPIN, NEW_FOLDER, NEW_FILE, REFRESH, SELECT_ALL, HIDDEN, PREVIEW, VIEW_DETAILS, VIEW_ICONS,
 	RECURSIVE, NEW_TAB, CLOSE_TAB, LAYOUT_MAC, LAYOUT_WIN, PLACE_OPEN_TAB, PLACE_UNPIN,
 	TAB_CLOSE, TAB_CLOSE_OTHERS, TAB_CLOSE_RIGHT, TAB_DUPLICATE,
+	UNDO, PROPERTIES, PLACE_PIN,
 	SORT_BASE = 100, THEME_BASE = 200,
 }
 
@@ -41,6 +46,8 @@ var _show_preview := false
 var _recursive := false
 var _pinned: Array = []
 var _use_prefs := true
+## Tests turn this off so that they leave the system clipboard alone.
+var _use_system_clipboard := true
 ## The explorer's own title bar and window buttons; null with the system frame.
 var _chrome: Chrome
 
@@ -58,6 +65,13 @@ var _error := ""
 var _notice := ""
 var _clip: PackedStringArray = []
 var _clip_cut := false
+var _sysclip: SysClip
+## What can be undone, oldest first: {op, label, ...}.
+var _undo_stack: Array = []
+var _undoing := false
+## Sidebar folders left open, by path.
+var _expanded := {}
+var _props: Properties
 var _job: Job
 var _thumbs := Thumbs.new()
 var _search_thread: Thread
@@ -101,6 +115,7 @@ var _rename_entry := {}
 var _context_dir := ""
 var _context_place := ""
 var _context_tab := 0
+var _context_props: Array = []
 var _watch: Timer
 
 
@@ -124,6 +139,9 @@ func _ready() -> void:
 		_view = args.view
 	if args.has("preview"):
 		_show_preview = true
+	if args.has("expand"):
+		for p in args.expand.split(","):
+			_expanded[FS.clean(p)] = true
 
 	if Chrome.wanted() and not args.has("native-frame"):
 		_chrome = Chrome.new()
@@ -140,6 +158,13 @@ func _ready() -> void:
 	_rename_popup = PopupPanel.new()
 	_rename_popup.add_child(_rename_edit)
 	add_child(_rename_popup)
+	_props = Properties.new()
+	_props.applied.connect(_refresh)
+	add_child(_props)
+	if _use_system_clipboard and SysClip.available() and not args.has("shot"):
+		_sysclip = SysClip.new()
+		_sysclip.changed.connect(_on_system_clipboard)
+		_sysclip.read()
 	_watch = Timer.new()
 	_watch.wait_time = 2.0
 	_watch.timeout.connect(_check_for_changes)
@@ -180,12 +205,17 @@ func _exit_tree() -> void:
 	if _job:
 		_job.cancel()
 		_job.wait()
+	if _sysclip:
+		_sysclip.wait()
 	_thumbs.stop()
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_IN and is_node_ready():
 		_check_for_changes()
+		# Something may have been copied in another program meanwhile.
+		if _sysclip:
+			_sysclip.read()
 
 
 # --- Settings ----------------------------------------------------------------
@@ -550,6 +580,7 @@ func _on_grid_empty(pos: Vector2, button: int) -> void:
 
 func _make_places() -> Tree:
 	var entries := []
+	var pinned_names := []
 	if not _win:
 		entries.append("Favorites")
 	for p in FS.places():
@@ -559,8 +590,9 @@ func _make_places() -> Tree:
 		var path: String = p
 		var name := FS.title(path)
 		if DirAccess.dir_exists_absolute(path) and not _place_paths.has(name):
-			entries.append([name, "folder", Color("e8a33d")])
+			entries.append([name, "folder", FOLDER_TINT])
 			_place_paths[name] = path
+			pinned_names.append(name)
 	entries.append("" if _win else "Locations")
 	if _win:
 		entries.append(["This PC", "display", Color("1aa0e8")])
@@ -569,12 +601,107 @@ func _make_places() -> Tree:
 		entries.append([d[0], d[1], Color(d[2])])
 		_place_paths[d[0]] = d[3]
 	var t := UI.sidebar_tree(theme, entries, "")
-	t.custom_minimum_size = Vector2(196, 0)
+	t.custom_minimum_size = Vector2(212, 0)
 	t.allow_rmb_select = true
+	# Room for the arrow that opens a place's folders.
+	t.add_theme_constant_override("item_margin", 14)
+	_places = t
+	var it := t.get_root().get_first_child()
+	while it:
+		var name := it.get_text(0)
+		if _place_paths.has(name):
+			var path: String = _place_paths[name]
+			it.set_meta("path", path)
+			if name in pinned_names:
+				it.add_button(0, UI.icon(theme, "pin", "IconsSecondary"), 0, true, "Pinned")
+			if path != FS.COMPUTER:
+				_add_stub(it)
+		it = it.get_next()
+	t.item_collapsed.connect(_on_place_toggled)
+	t.item_selected.connect(_tint_places)
 	t.item_mouse_selected.connect(_on_place_clicked)
 	t.set_drag_forwarding(Callable(), _can_drop.bind(t), _drop.bind(t))
 	t.gui_input.connect(_on_middle_click.bind(t))
 	return t
+
+
+## The folder a sidebar row stands for, or "" for a heading. This PC is
+## COMPUTER, which is also "", so check `_is_place` to tell them apart.
+func _place_path(it: TreeItem) -> String:
+	return it.get_meta("path", "") if it else ""
+
+
+func _is_place(it: TreeItem) -> bool:
+	return it != null and it.has_meta("path")
+
+
+## Gives a row an arrow. Its folders are read when it is first opened, or now
+## if it was left open.
+func _add_stub(it: TreeItem) -> void:
+	_places.create_item(it)
+	it.set_meta("loaded", false)
+	if _expanded.has(_place_path(it)):
+		_fill_place(it)
+	else:
+		it.collapsed = true
+
+
+func _fill_place(it: TreeItem) -> void:
+	for c in it.get_children():
+		c.free()
+	it.set_meta("loaded", true)
+	var path := _place_path(it)
+	for name in FS.subfolders(path, _show_hidden):
+		var c := _places.create_item(it)
+		c.set_text(0, name)
+		c.set_icon(0, UI.glyph("folder", FOLDER_TINT))
+		c.set_meta("path", path.path_join(name))
+		if FS.has_subfolders(path.path_join(name), _show_hidden):
+			_add_stub(c)
+
+
+func _on_place_toggled(it: TreeItem) -> void:
+	if not _is_place(it):
+		return
+	if it.collapsed:
+		_expanded.erase(_place_path(it))
+		return
+	_expanded[_place_path(it)] = true
+	if not it.get_meta("loaded", true):
+		_fill_place(it)
+		_mark_place()
+
+
+## Every sidebar row that stands for a folder, top to bottom.
+func _place_rows(under: TreeItem = null, out: Array = []) -> Array:
+	var it := (under if under else _places.get_root()).get_first_child()
+	while it:
+		if _is_place(it):
+			out.append(it)
+			_place_rows(it, out)
+		it = it.get_next()
+	return out
+
+
+## Re-reads the open sidebar folders whose contents have changed.
+func _sync_places() -> void:
+	for it in _place_rows():
+		# A row may have gone with its parent earlier in this pass.
+		if not is_instance_valid(it) or it.collapsed or not it.get_meta("loaded", false):
+			continue
+		var names := PackedStringArray()
+		for c in it.get_children():
+			names.append(c.get_text(0))
+		if names != FS.subfolders(_place_path(it), _show_hidden):
+			_fill_place(it)
+
+
+## Folder icons under a place turn white on a filled selection.
+func _tint_places() -> void:
+	var filled := not theme.get_color("font_selected_color", "Tree").is_equal_approx(theme.get_color("font_color", "Tree"))
+	for it in _place_rows():
+		if it.get_parent() != _places.get_root():
+			it.set_icon(0, UI.icon(theme, "folder", "IconsOnAccent") if filled and it.is_selected(0) else UI.glyph("folder", FOLDER_TINT))
 
 
 # --- Tabs --------------------------------------------------------------------
@@ -768,8 +895,8 @@ func _on_middle_click(event: InputEvent, view: Control) -> void:
 		return
 	if view == _places:
 		var place := _places.get_item_at_position(mb.position)
-		if place and _place_paths.has(place.get_text(0)):
-			_new_tab(_place_paths[place.get_text(0)], true)
+		if _is_place(place):
+			_new_tab(_place_path(place), true)
 	elif view == _list:
 		var it := _list.get_item_at_position(mb.position)
 		if it and it.get_metadata(0).dir:
@@ -857,6 +984,7 @@ func _reload(select: Array = []) -> void:
 		_tab_bar.set_tab_title(_tab, FS.title(_path))
 		_fit_tabs()
 	_space.text = FS.free_space(_path)
+	_sync_places()
 	_show_crumbs()
 	_mark_place()
 	_selection_changed()
@@ -1028,14 +1156,13 @@ func _path_typed(text: String) -> void:
 
 
 func _mark_place() -> void:
-	var it := _places.get_root().get_first_child()
-	while it:
-		var name := it.get_text(0)
-		if _place_paths.has(name) and _place_paths[name] == _path:
+	var marked := false
+	for it in _place_rows():
+		if not marked and _place_path(it) == _path:
 			it.select(0)
+			marked = true
 		elif it.is_selected(0):
 			it.deselect(0)
-		it = it.get_next()
 	_places.item_selected.emit()
 
 
@@ -1294,9 +1421,9 @@ func _on_title_clicked(column: int, button: int) -> void:
 
 func _on_place_clicked(pos: Vector2, button: int) -> void:
 	var it := _places.get_selected()
-	if it == null or not _place_paths.has(it.get_text(0)):
+	if not _is_place(it):
 		return
-	var path: String = _place_paths[it.get_text(0)]
+	var path := _place_path(it)
 	if button == MOUSE_BUTTON_LEFT:
 		_go(path)
 	elif button == MOUSE_BUTTON_RIGHT:
@@ -1305,6 +1432,12 @@ func _on_place_clicked(pos: Vector2, button: int) -> void:
 		_context.add_item("Open in new tab", M.PLACE_OPEN_TAB)
 		if path in _pinned:
 			_context.add_item("Unpin from sidebar", M.PLACE_UNPIN)
+		elif it.get_parent() != _places.get_root():
+			_context.add_item("Pin to sidebar", M.PLACE_PIN)
+		if path != FS.COMPUTER:
+			_context.add_separator()
+			_context.add_item("Properties", M.PROPERTIES)
+		_context_props = [path] if path != FS.COMPUTER else []
 		_context.popup(Rect2i(Vector2i(_places.get_screen_position() + pos), Vector2i.ZERO))
 		_mark_place.call_deferred()
 
@@ -1359,7 +1492,16 @@ func _popup_context(screen_pos: Vector2, on_item: bool) -> void:
 			_context.add_separator()
 			var pinned: bool = sel[0].path in _pinned
 			_menu_item("pin", "Unpin from sidebar" if pinned else "Pin to sidebar", M.UNPIN if pinned else M.PIN)
+		_context_props = []
+		for e in sel:
+			_context_props.append(e.path)
+		if real:
+			_context.add_separator()
+			_menu_item("info", "Properties", M.PROPERTIES)
 	else:
+		if not _undo_stack.is_empty():
+			_menu_item("reload", "Undo " + _undo_stack.back().label, M.UNDO, _job == null)
+			_context.add_separator()
 		_menu_item("new_folder", "New folder", M.NEW_FOLDER, real)
 		_menu_item("file", "New text document", M.NEW_FILE, real)
 		_context.add_separator()
@@ -1369,6 +1511,10 @@ func _popup_context(screen_pos: Vector2, on_item: bool) -> void:
 		_menu_item("share", "Show in system file manager", M.REVEAL, real)
 		_menu_item("terminal", "Open in terminal", M.TERMINAL, real)
 		_menu_item("reload", "Refresh", M.REFRESH)
+		_context_props = [_path] if real and not FS.is_root(_path) else []
+		if not _context_props.is_empty():
+			_context.add_separator()
+			_menu_item("info", "Properties", M.PROPERTIES)
 	_context.popup(Rect2i(Vector2i(screen_pos), Vector2i.ZERO))
 
 
@@ -1402,6 +1548,12 @@ func _on_menu(id: int) -> void:
 		M.PLACE_UNPIN:
 			_pinned.erase(_context_place)
 			_changed_setting()
+		M.PLACE_PIN:
+			if not _context_place in _pinned:
+				_pinned.append(_context_place)
+			_changed_setting()
+		M.UNDO: _undo()
+		M.PROPERTIES: _show_properties.call_deferred(_context_props)
 		M.NEW_FOLDER: _new_folder()
 		M.NEW_FILE: _new_file()
 		M.REFRESH: _refresh()
@@ -1446,6 +1598,12 @@ func _set_view(mode: String) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	# Taken before the file list sees it, which would open the item on Enter.
+	var k := event as InputEventKey
+	if k and k.pressed and not k.echo and k.alt_pressed and (k.keycode == KEY_ENTER or k.keycode == KEY_KP_ENTER):
+		_show_properties()
+		get_viewport().set_input_as_handled()
+		return
 	var mb := event as InputEventMouseButton
 	if mb and mb.pressed and mb.button_index == MOUSE_BUTTON_XBUTTON1:
 		_go_back()
@@ -1473,10 +1631,16 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		_ask_delete()
 	elif k.keycode == KEY_DELETE:
 		_ask_trash()
+	elif cmd and k.keycode == KEY_Z:
+		_undo()
 	elif k.keycode == KEY_ENTER or k.keycode == KEY_KP_ENTER:
 		_open_selected()
 	elif k.keycode == KEY_ESCAPE:
-		_clip = PackedStringArray()
+		# Escape calls off a cut; a copy stays on the clipboard.
+		if _clip_cut and _sysclip:
+			_sysclip.clear()
+		if _clip_cut or _sysclip == null:
+			_clip = PackedStringArray()
 		_clip_cut = false
 		_notice = ""
 		_refresh()
@@ -1529,10 +1693,7 @@ func _drag_start(_pos: Vector2) -> Variant:
 ## The folder a drop at `pos` on `target` would land in, or "".
 func _drop_folder(pos: Vector2, target: Control) -> String:
 	if target == _places:
-		var place := _places.get_item_at_position(pos)
-		if place and _place_paths.has(place.get_text(0)):
-			return _place_paths[place.get_text(0)]
-		return ""
+		return _place_path(_places.get_item_at_position(pos))
 	if target == _list:
 		var it := _list.get_item_at_position(pos)
 		if it:
@@ -1632,6 +1793,8 @@ func _copy(cut: bool = false) -> void:
 	for e in sel:
 		_clip.append(e.path)
 	_clip_cut = cut
+	if _sysclip:
+		_sysclip.set_files(_clip, cut)
 	_notice = "%d item%s %s" % [sel.size(), "" if sel.size() == 1 else "s", "ready to move" if cut else "copied"]
 	_fill(_selected_names())
 	_update_status()
@@ -1644,6 +1807,9 @@ func _cut() -> void:
 ## Pastes into `into`, or into the current folder when it is empty.
 func _paste(into: String = "") -> void:
 	var dest := into if into != "" else _path
+	if _sysclip:
+		# Take in whatever another program has just put on the clipboard.
+		_sysclip.wait()
 	if _clip.is_empty() or dest == FS.COMPUTER:
 		return
 	var sources := PackedStringArray()
@@ -1658,7 +1824,86 @@ func _paste(into: String = "") -> void:
 	if _clip_cut:
 		_clip = PackedStringArray()
 		_clip_cut = false
+		if _sysclip:
+			_sysclip.clear()
 	_run_job(op, sources, dest)
+
+
+## The system clipboard was read: it decides what Paste will paste.
+func _on_system_clipboard(paths: PackedStringArray, cut: bool) -> void:
+	var redraw := _clip_cut or cut
+	_clip = paths
+	_clip_cut = cut
+	if redraw and not _building and _job == null:
+		_fill(_selected_names())
+		_update_status()
+
+
+func _show_properties(paths: Array = []) -> void:
+	if paths.is_empty():
+		for e in _selected_entries():
+			paths.append(e.path)
+	if paths.is_empty() and _path != FS.COMPUTER and not FS.is_root(_path):
+		paths = [_path]
+	if not paths.is_empty():
+		_props.show_for(paths, theme, _win)
+
+
+# --- Undo --------------------------------------------------------------------
+
+func _did(record: Dictionary) -> void:
+	_undo_stack.append(record)
+	if _undo_stack.size() > UNDO_LIMIT:
+		_undo_stack.pop_front()
+
+
+## Takes back the last rename, new item, copy or move. Things sent to the bin
+## or deleted are not undone here.
+func _undo() -> void:
+	if _undo_stack.is_empty() or _job != null:
+		return
+	var r: Dictionary = _undo_stack.pop_back()
+	match r.op:
+		"rename":
+			var from: String = r.from
+			var to: String = r.to
+			var free: bool = not FS.exists(from) or from.to_lower() == to.to_lower()
+			if FS.exists(to) and free and DirAccess.rename_absolute(to, from) == OK:
+				_reload([from.get_file()])
+				_notice = "Rename undone."
+			else:
+				_reload()
+				_error = "Couldn't undo the rename."
+		"create":
+			_discard([r.path], "New item removed.")
+		"copy":
+			_discard(r.paths, "Copy undone.")
+		"move":
+			var pairs := []
+			for pair in r.pairs:
+				pairs.append([pair[1], pair[0]])
+			_undoing = true
+			_start_job(func(job: Job) -> void: job.start_restore(pairs))
+			return
+	_update_status()
+
+
+## Removes what an undone action made. Anything with contents goes to the bin
+## rather than being deleted, in case it was changed since.
+func _discard(paths: Array, done: String) -> void:
+	var failed := 0
+	for p in paths:
+		var path: String = p
+		if not FS.exists(path):
+			continue
+		var err := DirAccess.remove_absolute(path) if FS.is_blank(path) else OS.move_to_trash(path)
+		if err != OK:
+			failed += 1
+	_reload()
+	if failed > 0:
+		_error = "Couldn't undo: %d item%s left in place." % [failed, "" if failed == 1 else "s"]
+	else:
+		_notice = done
 
 
 func _run_job(op: String, sources: PackedStringArray, dest: String = "") -> void:
@@ -1666,8 +1911,14 @@ func _run_job(op: String, sources: PackedStringArray, dest: String = "") -> void
 		_error = "Wait for the current operation to finish."
 		_update_status()
 		return
+	_start_job(func(job: Job) -> void: job.start(op, sources, dest))
+
+
+func _start_job(begin: Callable) -> void:
+	if _job != null:
+		return
 	_job = Job.new()
-	_job.start(op, sources, dest)
+	begin.call(_job)
 	_progress.value = 0
 	_progress.visible = true
 	_cancel.visible = true
@@ -1694,8 +1945,19 @@ func _process(_delta: float) -> void:
 	_progress.visible = false
 	_cancel.visible = false
 	_notice = ""
-	var pick: Array = Array(job.created) if job.dest == _path else []
+	var pick: Array = Array(job.created) if job.dest == _path and job.dest != "" else []
 	_reload(pick)
+	if _undoing:
+		_undoing = false
+		if job.errors.is_empty() and not job.cancelled:
+			_notice = "Move undone."
+	elif not job.moved.is_empty():
+		_did({"op": "move", "label": "Move", "pairs": job.moved})
+	elif job.label == "Copying" and not job.created.is_empty():
+		var made := []
+		for n in job.created:
+			made.append(job.dest.path_join(n))
+		_did({"op": "copy", "label": "Copy", "paths": made})
 	if not job.errors.is_empty():
 		_error = job.errors[0]
 		if job.errors.size() > 1:
@@ -1720,6 +1982,7 @@ func _new_folder() -> void:
 		_error = "Couldn't create a folder here."
 		_update_status()
 		return
+	_did({"op": "create", "label": "New folder", "path": _path.path_join(name)})
 	_created(name)
 
 
@@ -1733,6 +1996,7 @@ func _new_file() -> void:
 		_update_status()
 		return
 	f.close()
+	_did({"op": "create", "label": "New file", "path": _path.path_join(name)})
 	_created(name)
 
 
@@ -1795,6 +2059,8 @@ func _rename(e: Dictionary, name: String) -> bool:
 		_update_status()
 		return false
 	var err := DirAccess.rename_absolute(e.path, target)
+	if err == OK:
+		_did({"op": "rename", "label": "Rename", "from": e.path, "to": target})
 	_reload([name if err == OK else e.name])
 	if err != OK:
 		_error = "Couldn't rename \"%s\"." % e.name

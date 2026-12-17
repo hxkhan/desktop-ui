@@ -150,6 +150,7 @@ func _init() -> void:
 
 	ex = load("res://explorer/explorer.tscn").instantiate()
 	ex._use_prefs = false
+	ex._use_system_clipboard = false
 	root.add_child(ex)
 	await frames(5)
 	ex._go(box)
@@ -395,6 +396,24 @@ func _init() -> void:
 		await frames(4)
 		ex._go(box)
 		await frames(3)
+
+	# Undo and Properties from the keyboard.
+	ex._undo_stack.clear()
+	ex._select_names(["Gamma"])
+	await guard(box, ["Gamma"])
+	ex._rename(ex._selected(), "Delta")
+	await frames(2)
+	await key(KEY_Z, true)
+	await frames(2)
+	check("Ctrl+Z undoes a rename", exists(box, "Gamma") and not exists(box, "Delta"))
+	# A folder, so that a stray Enter could only step into it, never launch a file.
+	await click(row("Alpha"))
+	await key(KEY_ENTER, false, false, true)
+	await frames(6)
+	check("Alt+Enter opens Properties", ex._props.visible and ex._props.title == "Alpha Properties" and ex._path == box)
+	await shot("properties")
+	ex._props.hide()
+	await frames(2)
 
 	if ex._tab_strip:
 		await key(KEY_T, true)

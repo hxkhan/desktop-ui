@@ -123,7 +123,7 @@ pinned folders) in `user://explorer.cfg`.
 Tabs work as they do in File Explorer and in a browser. Each keeps its own
 folder, history, search, selection and scroll position. Middle-click a folder,
 or pick *Open in new tab*, to open it in the background; drag a tab to reorder
-it; middle-click a tab or use its × to close it; right-click a tab for close
+it, and it follows the cursor while the others slide aside; middle-click a tab or use its × to close it; right-click a tab for close
 others, close to the right and duplicate. Files held over a tab bring it
 forward. Closing the last tab closes the window.
 
@@ -138,6 +138,7 @@ ask first. The folder refreshes by itself when another program changes it.
 | Enter, F2, Delete, Shift+Delete | Open, rename, move to bin, delete permanently |
 | Ctrl+C / X / V / A | Copy, cut, paste, select all |
 | Ctrl+Shift+N | New folder |
+| Ctrl+Z, Alt+Enter | Undo, properties |
 | Ctrl+T, Ctrl+W | New tab (at Home), close tab |
 | Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+1…9 | Next tab, previous tab, tab by position (9 is the last) |
 | Ctrl+L, Ctrl+F, F5 | Type a path, search, refresh |
@@ -164,9 +165,27 @@ simulated clicks and key presses. Both create, move and delete files inside
 that folder, so never point them at a folder you care about; the input test
 refuses a folder that is not empty and stops if it ever finds itself outside it.
 
-Not there yet: undo, file properties and permissions, archives, network
-locations, and dragging files out to other programs. The clipboard is the
-explorer's own, so cut and copy don't cross over to the system file manager.
+Ctrl+Z takes back the last rename, new item, copy or move, up to 50 steps.
+It never overwrites: if something has taken an item's old place, the item
+stays where it is. An undone copy that has contents goes to the bin rather
+than being deleted. Sending to the bin and deleting are not undone here;
+restore from the system bin instead.
+
+Alt+Enter, or *Properties* in a menu, shows an item's type, location, size and
+date, adds up a folder's contents in the background, and on Windows and macOS
+sets the read-only and hidden attributes.
+
+On Windows, cut and copy go to the system clipboard, so files copied here
+paste in File Explorer and the other way round. This runs PowerShell in the
+background, so the first paste after copying elsewhere can take a moment.
+On other systems the clipboard is the explorer's own.
+
+Each place in the sidebar opens into its folders with the arrow beside it,
+read as they are opened. Pinned folders carry a pin mark; right-click any
+folder in the tree to pin it.
+
+Not there yet: redo, undoing a delete, permissions, archives, network
+locations, and dragging files out to other programs.
 
 ## Editing themes
 

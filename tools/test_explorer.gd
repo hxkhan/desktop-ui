@@ -26,6 +26,21 @@ func names(ex: Node) -> Array:
 	return out
 
 
+## The sidebar row called `name`.
+func place(ex: Node, name: String) -> TreeItem:
+	for it in ex._place_rows():
+		if it.get_text(0) == name:
+			return it
+	return null
+
+
+func kids(it: TreeItem) -> Array:
+	var out := []
+	for c in it.get_children():
+		out.append(c.get_text(0))
+	return out
+
+
 func _init() -> void:
 	var args := OS.get_cmdline_user_args()
 	var box: String = args[0].replace("\\", "/")
@@ -38,6 +53,7 @@ func _init() -> void:
 
 	var ex: Node = load("res://explorer/explorer.tscn").instantiate()
 	ex._use_prefs = false
+	ex._use_system_clipboard = false
 	root.add_child(ex)
 	await process_frame
 	ex._go(box)
@@ -219,6 +235,84 @@ func _init() -> void:
 	ex._rename_popup.hide()
 	ex._check_for_changes()
 	check("changes made elsewhere show up", "outside.txt" in names(ex))
+
+	# --- Sidebar tree ---
+	DirAccess.make_dir_recursive_absolute(box.path_join("tree/one/deep"))
+	DirAccess.make_dir_recursive_absolute(box.path_join("tree/two"))
+	ex._context_dir = box.path_join("tree")
+	ex._on_menu(ex.M.PIN)
+	await process_frame
+	var pin := place(ex, "tree")
+	check("a pinned folder has a pin mark and an arrow", pin != null and pin.get_button_count(0) == 1 and pin.collapsed and pin.get_child_count() == 1)
+	pin.collapsed = false
+	check("opening it lists its folders", kids(pin) == ["one", "two"])
+	check("only a folder with folders inside has an arrow", pin.get_child(0).get_child_count() == 1 and pin.get_child(1).get_child_count() == 0)
+	DirAccess.make_dir_absolute(box.path_join("tree/three"))
+	ex._refresh()
+	check("a new folder appears in the open tree", kids(pin) == ["one", "three", "two"])
+	ex._go(box.path_join("tree/two"))
+	check("the sidebar marks the open folder", pin.get_child(2).is_selected(0))
+	ex._build()
+	pin = place(ex, "tree")
+	check("the tree stays open when the window is rebuilt", not pin.collapsed and kids(pin) == ["one", "three", "two"])
+	pin.collapsed = true
+	check("closing it is remembered", not ex._expanded.has(box.path_join("tree")))
+
+	# --- Properties ---
+	ex._show_properties([box.path_join("tree")])
+	for i in 200:
+		if not "calculating" in ex._props._size.text:
+			break
+		await process_frame
+	check("properties adds up a folder", ex._props.visible and ex._props._contains.text == "0 files, 4 folders" and not "calculating" in ex._props._size.text)
+	ex._props.hide()
+	ex._select_names([])
+	ex._show_properties([box.path_join("apple.md"), box.path_join("tree")])
+	check("properties takes several items", ex._props.visible and ex._props._read_only == null)
+	ex._props.hide()
+
+	# --- Undo ---
+	ex._go(box.path_join("tree"))
+	ex._undo_stack.clear()
+	ex._new_folder()
+	await process_frame
+	ex._rename_popup.hide()
+	ex._select_names(["New folder"])
+	ex._rename(ex._selected(), "Renamed")
+	check("rename and new folder can be undone", ex._undo_stack.size() == 2 and exists(box, "tree/Renamed"))
+	ex._undo()
+	check("undo takes back the rename", exists(box, "tree/New folder") and not exists(box, "tree/Renamed"))
+	ex._undo()
+	check("undo removes the new folder", not exists(box, "tree/New folder") and ex._undo_stack.is_empty())
+	FileAccess.open(box.path_join("tree/m.txt"), FileAccess.WRITE).store_string("moved about")
+	FileAccess.open(box.path_join("tree/blank.txt"), FileAccess.WRITE).close()
+	ex._run_job("move", PackedStringArray([box.path_join("tree/m.txt"), box.path_join("tree/one")]), box.path_join("tree/two"))
+	ex._finish_job()
+	check("a move is recorded", exists(box, "tree/two/m.txt") and exists(box, "tree/two/one/deep") and not exists(box, "tree/one") and ex._undo_stack.size() == 1)
+	ex._undo()
+	ex._finish_job()
+	check("undo moves everything back", exists(box, "tree/m.txt") and exists(box, "tree/one/deep") and not exists(box, "tree/two/m.txt") and not exists(box, "tree/two/one") and ex._undo_stack.is_empty())
+	ex._run_job("copy", PackedStringArray([box.path_join("tree/blank.txt")]), box.path_join("tree/two"))
+	ex._finish_job()
+	check("a copy is recorded", exists(box, "tree/two/blank.txt"))
+	ex._undo()
+	check("undo removes the copy and keeps the original", not exists(box, "tree/two/blank.txt") and exists(box, "tree/blank.txt"))
+	FileAccess.open(box.path_join("tree/two/m.txt"), FileAccess.WRITE).store_string("in the way")
+	ex._run_job("move", PackedStringArray([box.path_join("tree/m.txt")]), box.path_join("tree/one"))
+	ex._finish_job()
+	DirAccess.rename_absolute(box.path_join("tree/two/m.txt"), box.path_join("tree/m.txt"))
+	ex._undo()
+	ex._finish_job()
+	check("undo never overwrites what has taken the old place", exists(box, "tree/one/m.txt") and FileAccess.get_file_as_string(box.path_join("tree/m.txt")) == "in the way" and ex._error != "")
+	if "--trash" in args:
+		ex._run_job("copy", PackedStringArray([box.path_join("tree/m.txt")]), box.path_join("tree/two"))
+		ex._finish_job()
+		ex._undo()
+		check("undoing a copy with contents sends it to the bin", not exists(box, "tree/two/m.txt") and exists(box, "tree/m.txt"))
+	ex._go(box)
+	ex._context_dir = box.path_join("tree")
+	ex._on_menu(ex.M.UNPIN)
+	await process_frame
 
 	if "--trash" in args:
 		ex._select_names(["notes.txt"])
