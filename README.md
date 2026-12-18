@@ -124,8 +124,19 @@ Tabs work as they do in File Explorer and in a browser. Each keeps its own
 folder, history, search, selection and scroll position. Middle-click a folder,
 or pick *Open in new tab*, to open it in the background; drag a tab to reorder
 it, and it follows the cursor while the others slide aside; middle-click a tab or use its × to close it; right-click a tab for close
-others, close to the right and duplicate. Files held over a tab bring it
-forward. Closing the last tab closes the window.
+others, close to the right, duplicate and move to a new window. Files held
+over a tab bring it forward. Closing the last tab closes the window.
+
+In the Windows layout a tab can be pulled out of the strip: drag it up or
+down and it becomes a window that follows the cursor. Hold that window over
+another window's tabs and it joins them, where it can be placed or pulled out
+again. A window with a single tab is dragged whole the same way. Windows share
+the clipboard, the undo history, the theme and the pinned folders. The macOS
+layout has *Move to new window* in a tab's menu instead.
+
+The app lives in its first window. Closing that one while others are open
+moves it to where another window is, with that window's tabs, so what you
+see is the window you closed going away.
 
 Copying, moving and deleting run in the background with a progress bar and a
 Cancel button. Nothing is ever overwritten: a clashing name becomes

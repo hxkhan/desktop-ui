@@ -15,6 +15,8 @@ const Chrome := preload("res://explorer/window_chrome.gd")
 const TabStrip := preload("res://explorer/tab_strip.gd")
 const Properties := preload("res://explorer/properties.gd")
 const SysClip := preload("res://explorer/sys_clipboard.gd")
+const TabDrag := preload("res://explorer/tab_drag.gd")
+const GROUP := "explorers"  # every open explorer window
 const UNDO_LIMIT := 50
 const FOLDER_TINT := Color("e8a33d")
 
@@ -31,7 +33,7 @@ enum M {
 	PIN, UNPIN, NEW_FOLDER, NEW_FILE, REFRESH, SELECT_ALL, HIDDEN, PREVIEW, VIEW_DETAILS, VIEW_ICONS,
 	RECURSIVE, NEW_TAB, CLOSE_TAB, LAYOUT_MAC, LAYOUT_WIN, PLACE_OPEN_TAB, PLACE_UNPIN,
 	TAB_CLOSE, TAB_CLOSE_OTHERS, TAB_CLOSE_RIGHT, TAB_DUPLICATE,
-	UNDO, PROPERTIES, PLACE_PIN,
+	UNDO, PROPERTIES, PLACE_PIN, TAB_TO_WINDOW,
 	SORT_BASE = 100, THEME_BASE = 200,
 }
 
@@ -63,11 +65,17 @@ var _shown: Array = []
 var _filter := ""
 var _error := ""
 var _notice := ""
-var _clip: PackedStringArray = []
-var _clip_cut := false
-var _sysclip: SysClip
+# The clipboard and the undo history belong to the app, not to one window.
+static var _clip: PackedStringArray = []
+static var _clip_cut := false
+static var _sysclip: SysClip
 ## What can be undone, oldest first: {op, label, ...}.
-var _undo_stack: Array = []
+static var _undo_stack: Array = []
+## Set by the window that opens this one: the tabs to start with, and whether
+## to draw the window frame. Empty for the first window.
+var _start_tabs: Array = []
+var _own_frame := true
+var _closed := false
 var _undoing := false
 ## Sidebar folders left open, by path.
 var _expanded := {}
@@ -120,9 +128,16 @@ var _watch: Timer
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
+	var first := _start_tabs.is_empty()
+	if get_window() == get_tree().root:
+		# Closing the first window must not end the app while others are open.
+		get_tree().auto_accept_quit = false
+	get_window().close_requested.connect(_close_window)
 	var args := {}
 	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--"):
+		# Command-line options are for the first window only.
+		if first and a.begins_with("--"):
 			var kv := a.substr(2).split("=", true, 1)
 			args[kv[0]] = kv[1] if kv.size() > 1 else ""
 	_use_prefs = _use_prefs and not args.has("no-prefs") and not args.has("shot")
@@ -143,8 +158,9 @@ func _ready() -> void:
 		for p in args.expand.split(","):
 			_expanded[FS.clean(p)] = true
 
-	if Chrome.wanted() and not args.has("native-frame"):
+	if Chrome.wanted() and _own_frame and not args.has("native-frame"):
 		_chrome = Chrome.new()
+		_chrome.close_pressed.connect(_close_window)
 		add_child(_chrome)
 
 	_context = PopupMenu.new()
@@ -162,7 +178,8 @@ func _ready() -> void:
 	_props.applied.connect(_refresh)
 	add_child(_props)
 	if _use_system_clipboard and SysClip.available() and not args.has("shot"):
-		_sysclip = SysClip.new()
+		if _sysclip == null:
+			_sysclip = SysClip.new()
 		_sysclip.changed.connect(_on_system_clipboard)
 		_sysclip.read()
 	_watch = Timer.new()
@@ -177,11 +194,11 @@ func _ready() -> void:
 	var start: String = FS.home()
 	if args.has("dir"):
 		start = FS.COMPUTER if args.dir == "" else FS.clean(args.dir)
-	_tabs = [{"path": start, "history": [start], "index": 0}]
-	_path = start
-	_history = [start]
-	_hist_index = 0
+	_tabs = [{"path": start, "history": [start], "index": 0}] if first else _start_tabs
+	_load_tab(0)
 	_build()
+	if not first:
+		_show_tab()
 	if args.has("select"):
 		_select_names(Array(args.select.split(",")))
 
@@ -211,7 +228,7 @@ func _exit_tree() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_IN and is_node_ready():
+	if what == NOTIFICATION_APPLICATION_FOCUS_IN and is_node_ready() and not _closed:
 		_check_for_changes()
 		# Something may have been copied in another program meanwhile.
 		if _sysclip:
@@ -314,6 +331,7 @@ func _build() -> void:
 		_tab_strip.new_tab_pressed.connect(_new_home_tab)
 		_tab_strip.tab_moved.connect(_move_tab)
 		_tab_strip.tab_menu_requested.connect(_on_tab_menu)
+		_tab_strip.tab_torn.connect(_on_tab_torn)
 		_tab_row = _tab_strip
 	else:
 		_tab_bar = TabBar.new()
@@ -829,7 +847,7 @@ func _close_tab(i: int) -> void:
 	if i < 0 or i >= _tabs.size():
 		return
 	if _tabs.size() <= 1:
-		get_tree().quit()
+		_close_window()
 		return
 	_store_tab()
 	var was_current := i == _tab
@@ -838,6 +856,220 @@ func _close_tab(i: int) -> void:
 	_tabs_changed()
 	if was_current or _tab_bar:
 		_show_tab()
+
+
+# --- Windows -----------------------------------------------------------------
+
+## Closes this window. The app ends with its last window.
+func _close_window() -> void:
+	if _closed:
+		return
+	var window := get_window()
+	var others := get_tree().get_nodes_in_group(GROUP).filter(func(e: Node) -> bool: return e != self)
+	if others.is_empty():
+		_closed = true
+		remove_from_group(GROUP)
+		get_tree().quit()
+	elif window == get_tree().root:
+		_become(others[0])
+	else:
+		_closed = true
+		remove_from_group(GROUP)
+		window.queue_free()
+
+
+## The app lives in its first window, which can't be closed or hidden while
+## others are open. So when it is closed, it takes the place of another
+## window instead (its tabs, where it is and how big) and that one closes.
+func _become(other: Node) -> void:
+	var theirs: Window = other.get_window()
+	var id := theirs.get_window_id()
+	var rect := Rect2i(DisplayServer.window_get_position(id), DisplayServer.window_get_size(id))
+	var maximized: bool = other._is_maximized()
+	other._store_tab()
+	_tabs = other._tabs.duplicate(true)
+	_view = other._view
+	_sort_column = other._sort_column
+	_sort_ascending = other._sort_ascending
+	_show_preview = other._show_preview
+	_expanded = other._expanded.duplicate()
+	_load_tab(other._tab)
+	other._closed = true
+	other.remove_from_group(GROUP)
+	theirs.queue_free()
+	if _is_maximized() != maximized:
+		if _chrome:
+			_chrome.toggle_maximized()
+		else:
+			get_window().mode = Window.MODE_MAXIMIZED if maximized else Window.MODE_WINDOWED
+	if not maximized:
+		if _chrome:
+			_chrome.place(rect)
+		else:
+			get_window().position = rect.position
+			get_window().size = rect.size
+	_build()
+	_show_tab()
+	get_window().grab_focus()
+
+
+## Opens another explorer window showing `state`, a tab as `_tabs` holds it.
+func _open_window(state: Dictionary, at: Vector2i) -> Node:
+	var here := get_window()
+	var window := Window.new()
+	# A real window of its own; this can only be set while it is hidden.
+	window.visible = false
+	window.force_native = true
+	window.gui_embed_subwindows = true
+	window.title = FS.title(state.path)
+	var wanted := here.size if not _is_maximized() else Vector2i(1100, 720)
+	window.size = wanted
+	window.position = at
+	# Without a title bar from the start, so that it comes up at this size.
+	window.borderless = _chrome != null
+	var explorer: Node = load("res://explorer/explorer.tscn").instantiate()
+	explorer._start_tabs = [state.duplicate(true)]
+	explorer._use_prefs = _use_prefs
+	explorer._use_system_clipboard = _use_system_clipboard
+	explorer._own_frame = _chrome != null
+	explorer._expanded = _expanded.duplicate()
+	explorer._copy_settings(self)
+	explorer._view = _view
+	explorer._show_preview = _show_preview
+	get_tree().root.add_child(window)
+	window.show()
+	# Added once the window exists, so that the frame can take hold of it.
+	window.add_child(explorer)
+	return explorer
+
+
+## Puts this window's corner at a point on the screen.
+func _move_window(at: Vector2i) -> void:
+	if _chrome:
+		_chrome.move_to(at)
+	else:
+		get_window().position = at
+
+
+func _is_maximized() -> bool:
+	return _chrome.is_maximized() if _chrome else get_window().mode == Window.MODE_MAXIMIZED
+
+
+## Takes on the settings that every window shares.
+func _copy_settings(from: Node) -> void:
+	_theme_id = from._theme_id
+	_win = from._win
+	_show_hidden = from._show_hidden
+	_recursive = from._recursive
+	_pinned = from._pinned.duplicate()
+	_sort_column = from._sort_column
+	_sort_ascending = from._sort_ascending
+
+
+## Removes a tab and hands back its state, leaving the window open. There
+## must be another tab to show.
+func _take_tab(i: int) -> Dictionary:
+	_store_tab()
+	var state: Dictionary = _tabs[i]
+	var was_current := i == _tab
+	_tabs.remove_at(i)
+	_load_tab(clampi(_tab - 1 if i < _tab else _tab, 0, _tabs.size() - 1))
+	_tabs_changed()
+	if was_current or _tab_bar:
+		_show_tab()
+	return state
+
+
+## Puts a tab from another window at `i` and shows it.
+func _adopt_tab(state: Dictionary, i: int) -> void:
+	_store_tab()
+	i = clampi(i, 0, _tabs.size())
+	_tabs.insert(i, state.duplicate(true))
+	_load_tab(i)
+	_tabs_changed()
+	_show_tab()
+
+
+func _move_tab_to_window(i: int) -> Node:
+	if _tabs.size() < 2 or i < 0 or i >= _tabs.size():
+		return null
+	return _open_window(_take_tab(i), get_window().position + Vector2i(48, 48))
+
+
+func _scale() -> float:
+	return get_window().content_scale_factor
+
+
+## A tab was dragged out of the strip: it becomes a window under the cursor.
+func _on_tab_torn(index: int, grab: float) -> void:
+	if index < 0 or index >= _tabs.size():
+		return
+	var torn := _tear_out(index, grab, DisplayServer.mouse_get_position())
+	TabDrag.begin(torn[0], torn[1])
+
+
+## Gives tab `index` a window of its own with the cursor (`mouse`, on the
+## screen) holding its tab. Returns that window's explorer and the distance
+## from its corner to the cursor. A window with one tab is itself that window.
+func _tear_out(index: int, grab: float, mouse: Vector2i) -> Array:
+	# In its new window the tab is the first, where this strip begins.
+	var offset := Vector2i((_tab_strip.global_position + Vector2(grab, TabStrip.HEIGHT / 2.0)) * _scale())
+	if _tabs.size() < 2:
+		if _is_maximized():
+			if _chrome:
+				_chrome.toggle_maximized()
+			else:
+				get_window().mode = Window.MODE_WINDOWED
+		else:
+			offset = mouse - get_window().position
+		return [self, offset]
+	return [_open_window(_take_tab(index), mouse - offset), offset]
+
+
+## The strip of this window that takes in a dragged tab, on the screen.
+func _dock_rect() -> Rect2i:
+	var window := get_window()
+	var bottom := int((_tab_strip.global_position.y + TabStrip.HEIGHT) * _scale())
+	return Rect2i(window.position, Vector2i(window.size.x - int(150 * _scale()), bottom))
+
+
+func _can_dock(mouse: Vector2i) -> bool:
+	var window := get_window()
+	return not _closed and _tab_strip != null and window.visible and window.mode != Window.MODE_MINIMIZED and _dock_rect().has_point(mouse)
+
+
+## Hands this window's tab to another window and closes this one.
+func _give_tab() -> Dictionary:
+	_store_tab()
+	var state: Dictionary = _tabs[_tab]
+	_close_window()
+	return state
+
+
+## Takes in a tab dragged over the strip, where the cursor is. Returns where
+## on the tab the cursor holds it.
+func _dock_tab(state: Dictionary, mouse: Vector2i) -> float:
+	var x := float(mouse.x - get_window().position.x) / _scale() - _tab_strip.global_position.x
+	_adopt_tab(state, int(x / _tab_strip.tab_width()))
+	get_window().grab_focus()
+	return _tab_strip.tab_width() / 2.0
+
+
+## Moves the docked tab along the strip. False once the cursor has left it.
+func _drag_docked(mouse: Vector2i, grab: float) -> bool:
+	if _tab_strip == null:
+		return true
+	var local := Vector2(mouse - get_window().position) / _scale()
+	if absf(local.y - (_tab_strip.global_position.y + TabStrip.HEIGHT / 2.0)) > TabStrip.TEAR:
+		_tab_strip.end_drag()
+		return false
+	_tab_strip.drag_current(local.x, grab)
+	return true
+
+
+func _end_docked_drag() -> void:
+	if _tab_strip:
+		_tab_strip.end_drag()
 
 
 ## Closes every tab outside first..last.
@@ -881,6 +1113,8 @@ func _on_tab_menu(index: int, at: Vector2) -> void:
 	_context.set_item_disabled(2, index >= _tabs.size() - 1)
 	_context.add_separator()
 	_context.add_item("Duplicate tab", M.TAB_DUPLICATE)
+	_context.add_item("Move to new window", M.TAB_TO_WINDOW)
+	_context.set_item_disabled(_context.item_count - 1, _tabs.size() < 2)
 	_context.popup(Rect2i(Vector2i(get_screen_position() + at - global_position), Vector2i.ZERO))
 
 
@@ -1563,6 +1797,7 @@ func _on_menu(id: int) -> void:
 		M.TAB_CLOSE_OTHERS: _keep_tabs.call_deferred(_context_tab, _context_tab)
 		M.TAB_CLOSE_RIGHT: _keep_tabs.call_deferred(0, _context_tab)
 		M.TAB_DUPLICATE: _duplicate_tab.call_deferred(_context_tab)
+		M.TAB_TO_WINDOW: _move_tab_to_window.call_deferred(_context_tab)
 		M.CLOSE_TAB: _close_tab.call_deferred(_tab)
 		M.PREVIEW: _toggle_preview.call_deferred()
 		M.VIEW_DETAILS: _set_view.call_deferred("details")
@@ -1589,6 +1824,14 @@ func _on_menu(id: int) -> void:
 func _changed_setting() -> void:
 	_save_prefs()
 	_build.call_deferred()
+	# The theme, layout and pinned folders are the same in every window.
+	for other in get_tree().get_nodes_in_group(GROUP):
+		if other != self:
+			var sort := [other._sort_column, other._sort_ascending]
+			other._copy_settings(self)
+			other._sort_column = sort[0]
+			other._sort_ascending = sort[1]
+			other._build.call_deferred()
 
 
 func _set_view(mode: String) -> void:

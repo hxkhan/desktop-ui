@@ -319,6 +319,30 @@ func _init() -> void:
 		ex._trash(ex._selected_entries())
 		check("move to bin removes the file", not FileAccess.file_exists(box.path_join("notes.txt")) and not "notes.txt" in names(ex))
 
+	# --- Windows ---
+	ex._go(box)
+	ex._new_tab(box.path_join("Alpha"), true)
+	var second: Node = ex._move_tab_to_window(1)
+	await process_frame
+	await process_frame
+	check("a tab moves to a window of its own", second != null and ex._tabs.size() == 1 and second._tabs.size() == 1 and second._path.ends_with("/Alpha") and second.get_window() != root and get_nodes_in_group("explorers").size() == 2)
+	check("a window's only tab stays put", ex._move_tab_to_window(0) == null)
+	ex._clip = PackedStringArray(["somewhere"])
+	check("windows share the clipboard and undo history", second._clip == ex._clip and second._undo_stack == ex._undo_stack)
+	ex._clip = PackedStringArray()
+	second._go(box.path_join("beta"))
+	second._store_tab()
+	ex._adopt_tab(second._give_tab(), 0)
+	await process_frame
+	await process_frame
+	check("a tab joins another window with its history", ex._tabs.size() == 2 and ex._tab == 0 and ex._path.ends_with("/beta") and ex._history.size() == 2 and not is_instance_valid(second) and get_nodes_in_group("explorers").size() == 1)
+	var third: Node = ex._move_tab_to_window(0)
+	await process_frame
+	third._close_tab(0)
+	await process_frame
+	await process_frame
+	check("closing a window's last tab closes only that window", not is_instance_valid(third) and is_instance_valid(ex) and ex._tabs.size() == 1)
+
 	ex.queue_free()
 	await process_frame
 	print("%d failed" % _fails)

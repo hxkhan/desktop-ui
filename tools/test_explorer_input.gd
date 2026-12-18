@@ -415,6 +415,60 @@ func _init() -> void:
 	ex._props.hide()
 	await frames(2)
 
+	# Tearing a tab out and docking it. The drag reads the real cursor, so it
+	# is stepped by hand here with made-up cursor positions.
+	if ex._tab_strip:
+		ex._new_tab(box.path_join("Alpha"), true)
+		await frames(4)
+		var win: Window = ex.get_window()
+		var torn: Array = ex._tear_out(1, 60.0, win.position + Vector2i(700, 300))
+		var second: Node = torn[0]
+		var drag: Node = ex.TabDrag.begin(second, torn[1])
+		drag.set_process(false)
+		await frames(8)
+		check("pulling a tab out gives it a window", second != ex and second._tabs.size() == 1 and second._path.ends_with("/Alpha") and ex._tabs.size() == 1 and second.get_window() != win)
+		check("the new window has the same frame", (second._chrome != null) == (ex._chrome != null) and (second._chrome == null or second._chrome.native == ex._chrome.native) and not second.get_window().is_embedded())
+		for i in 3:
+			drag.step(win.position + Vector2i(900, 400), true)
+			await frames(4)
+		check("the new window is the size of the one it left", Vector2(second.get_window().size - win.size).length() < 6.0)
+		var want: Vector2i = win.position + Vector2i(900, 400) - torn[1]
+		check("the new window follows the cursor", Vector2(DisplayServer.window_get_position(second.get_window().get_window_id()) - want).length() < 3.0)
+		if shots != "":
+			await RenderingServer.frame_post_draw
+			second.get_window().get_texture().get_image().save_png(shots.path_join("torn.png"))
+		drag.step(win.position + Vector2i(tab_centre(0)) + Vector2i(200, 0), true)
+		await frames(8)
+		check("held over another window's tabs, it joins them", ex._tabs.size() == 2 and ex._tab == 1 and ex._path.ends_with("/Alpha") and not is_instance_valid(second) and get_nodes_in_group("explorers").size() == 1)
+		for i in 6:
+			drag.step(win.position + Vector2i(tab_centre(0)) - Vector2i(40, 0), true)
+			await frames(2)
+		check("and carries on along the strip", ex._tab == 0 and ex._tabs[0].path.ends_with("/Alpha") and ex._path.ends_with("/Alpha"))
+		drag.step(win.position + Vector2i(tab_centre(0)) + Vector2i(0, 220), true)
+		await frames(8)
+		check("pulled down again, it leaves again", ex._tabs.size() == 1 and ex._path == box and get_nodes_in_group("explorers").size() == 2)
+		drag.step(win.position + Vector2i(600, 420), false)
+		await frames(4)
+		check("letting go leaves it as a window", not is_instance_valid(drag) and get_nodes_in_group("explorers").size() == 2)
+		var third: Node = get_nodes_in_group("explorers").filter(func(e: Node) -> bool: return e != ex)[0]
+		var whole: Array = third._tear_out(0, 60.0, third.get_window().position + Vector2i(80, 24))
+		check("a window with one tab is dragged whole", whole[0] == third and whole[1] == Vector2i(80, 24))
+		drag = ex.TabDrag.begin(third, whole[1])
+		drag.set_process(false)
+		drag.step(win.position + Vector2i(tab_centre(0)), true)
+		await frames(8)
+		drag.step(win.position + Vector2i(tab_centre(0)), false)
+		await frames(4)
+		check("and joins another window when dropped on its tabs", ex._tabs.size() == 2 and not is_instance_valid(third) and get_nodes_in_group("explorers").size() == 1)
+		ex._move_tab_to_window(ex._tab)
+		await frames(8)
+		var fourth: Node = get_nodes_in_group("explorers").filter(func(e: Node) -> bool: return e != ex)[0]
+		fourth._close_window()
+		await frames(4)
+		check("closing the other window leaves this one", not is_instance_valid(fourth) and ex._tabs.size() == 1 and win.visible)
+		ex._go(box)
+		await frames(3)
+
 	if ex._tab_strip:
 		await key(KEY_T, true)
 		await frames(4)
@@ -445,6 +499,21 @@ func _init() -> void:
 	check("the rename box sits on the icon", cell.grow(40).has_point(Vector2(ex._rename_popup.position) - ex._grid.global_position + Vector2(20, 20)))
 	await shot("icons")
 	ex._rename_popup.hide()
+
+	# The first window can't close while another is open (the app lives in
+	# it), so it takes the other one's place and that one closes.
+	ex._set_view("details")
+	ex._new_tab(box.path_join("Alpha"), true)
+	await frames(3)
+	var last: Node = ex._move_tab_to_window(1)
+	await frames(8)
+	var last_id: int = last.get_window().get_window_id()
+	var where := Rect2i(DisplayServer.window_get_position(last_id), DisplayServer.window_get_size(last_id))
+	ex._close_window()
+	await frames(8)
+	var now := Rect2i(DisplayServer.window_get_position(0), DisplayServer.window_get_size(0))
+	check("closing the first window leaves the other's tabs open", not is_instance_valid(last) and ex._tabs.size() == 1 and ex._path.ends_with("/Alpha") and get_nodes_in_group("explorers") == [ex])
+	check("in the place where the other window was", Vector2(now.position - where.position).length() < 3.0 and Vector2(now.size - where.size).length() < 3.0)
 
 	ex.queue_free()
 	await frames(2)

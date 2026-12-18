@@ -20,6 +20,9 @@ const SC_MAXIMIZE := 0xF030
 const SC_CLOSE := 0xF060
 const SC_RESTORE := 0xF120
 
+## The close button, or Close in the window menu. The owner closes the window.
+signal close_pressed
+
 ## True when Windows handles the title bar strip (see above).
 var native := false
 var _handles: Control
@@ -56,7 +59,7 @@ func _ready() -> void:
 
 
 func _hwnd() -> int:
-	return DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE)
+	return DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE, get_window().get_window_id())
 
 
 ## Names the current layout's title bar: `bar` gives its height, `drag` is the
@@ -71,6 +74,8 @@ func track(bar: Control, drag: Control, buttons: CaptionButtons = null) -> void:
 
 
 func _update() -> void:
+	if not is_inside_tree():
+		return  # the window has just closed
 	var maximized := is_maximized()
 	if _handles:
 		_handles.visible = not maximized
@@ -94,13 +99,30 @@ func _process(_delta: float) -> void:
 		_buttons.maximize.native_state = ClassDB.class_call_static("NativeWindowFrame", "caption_button_state", _hwnd())
 
 
+## Puts the window's corner at a point on the screen. With the native frame
+## this goes through Windows: Godot's own call would also resize the window.
+func move_to(at: Vector2i) -> void:
+	if native:
+		ClassDB.class_call_static("NativeWindowFrame", "move_window", _hwnd(), at.x, at.y)
+	else:
+		get_window().position = at
+
+
+## Puts the window at a rectangle on the screen.
+func place(rect: Rect2i) -> void:
+	if native:
+		ClassDB.class_call_static("NativeWindowFrame", "place_window", _hwnd(), rect.position.x, rect.position.y, rect.size.x, rect.size.y)
+	else:
+		get_window().position = rect.position
+		get_window().size = rect.size
+
+
 func minimize() -> void:
 	get_window().mode = Window.MODE_MINIMIZED
 
 
 func close() -> void:
-	get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
-	get_tree().quit()
+	close_pressed.emit()
 
 
 ## True when the window fills its screen's work area (all but the taskbar),

@@ -11,12 +11,17 @@ signal new_tab_pressed
 signal tab_moved(from: int, to: int)
 ## Right-click on a tab; `at` is in window coordinates.
 signal tab_menu_requested(index: int, at: Vector2)
+## A tab was dragged up or down out of the strip; `grab` is where on the tab
+## the cursor holds it.
+signal tab_torn(index: int, grab: float)
 
 const UI := preload("res://showcase/ui.gd")
 const HEIGHT := 32.0
 const RADIUS := 8.0
 const MAX_WIDTH := 240.0
 const MIN_WIDTH := 72.0
+## How far above or below the strip's middle a dragged tab comes away.
+const TEAR := 40.0
 ## Room kept free to the right of the tabs: the window buttons and a stretch
 ## of title bar to drag the window by.
 const RESERVED := 3 * 46.0 + 96.0
@@ -138,6 +143,24 @@ func _drag_to(tab: Tab, mouse_x: float, grab: float) -> void:
 	_settling = true
 	set_process(true)
 	_place()
+
+
+## Drags the current tab from outside, for a drag that began in another
+## window. `x` is in this window's coordinates.
+func drag_current(x: float, grab: float) -> void:
+	if current < 0 or current >= _tabs.size() or _tabs[current].size.x < 1.0:
+		return  # not laid out yet
+	_drag_to(_tabs[current], x, grab)
+
+
+func tab_width() -> float:
+	if _tabs.is_empty():
+		return MAX_WIDTH
+	return maxf(_tabs[0].size.x, _tabs[0].custom_minimum_size.x)
+
+
+func end_drag() -> void:
+	_drag_ended()
 
 
 ## The dragged tab was let go: it slides into its slot.
@@ -304,6 +327,14 @@ class Tab extends MarginContainer:
 			_strip.tab_menu_requested.emit(_strip._index_of(self), mb.global_position)
 			accept_event()
 		elif mm and not is_nan(_press_x) and mm.button_mask & MOUSE_BUTTON_MASK_LEFT:
+			if absf(mm.global_position.y - (_strip.global_position.y + HEIGHT / 2.0)) > TEAR:
+				# Pulled out of the strip. This tab may be freed by what
+				# follows, so that waits until this event is over.
+				_press_x = NAN
+				_dragging = false
+				_strip._drag_ended()
+				_strip.tab_torn.emit.call_deferred(_strip._index_of(self), _grab)
+				return
 			if absf(mm.global_position.x - _press_x) > 8.0:
 				_dragging = true
 			if _dragging:

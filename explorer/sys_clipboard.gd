@@ -39,6 +39,7 @@ const CLEAR := "[System.Windows.Forms.Clipboard]::Clear()\n"
 
 var _thread: Thread
 var _pending := false
+var _reading := false
 var _paths := PackedStringArray()
 var _cut := false
 
@@ -58,6 +59,9 @@ func set_files(paths: PackedStringArray, cut: bool) -> bool:
 
 ## Reads the clipboard; `changed` follows.
 func read() -> void:
+	# Several windows may ask at once; one answer serves them all.
+	if _reading and _thread and _thread.is_alive():
+		return
 	_run(READ, true)
 
 
@@ -77,6 +81,7 @@ func _run(script: String, reading: bool) -> bool:
 	if command.length() > MAX_COMMAND:
 		return false
 	wait()
+	_reading = reading
 	_thread = Thread.new()
 	_thread.start(_work.bind(command, reading))
 	return true

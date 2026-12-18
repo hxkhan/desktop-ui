@@ -27,6 +27,9 @@
 // It also has Godot draw each new size while the window's edge is dragged
 // (see WM_WINDOWPOSCHANGED below), and says when that is:
 //
+// - NativeWindowFrame.move_window(hwnd, x, y): moves a window without resizing
+//   it, which Godot's own call does to a window framed this way.
+// - NativeWindowFrame.place_window(hwnd, x, y, width, height): the same, with a size.
 // - NativeWindowFrame.is_sizing(): whether Windows is moving or resizing the window
 //   for the user (dragging its title bar or an edge).
 //
@@ -86,15 +89,27 @@ static DWORD framed_style(DWORD style) {
 	return (style & WS_SYSMENU) ? style | WS_THICKFRAME : style;
 }
 
-// The window's own title bar, given by set_caption (pixels in client space).
-static HWND frame_hwnd;
-static WNDPROC godot_proc;  // Godot's window procedure, which ours wraps
-static int caption_height, caption_x, buttons_x, maximize_x, maximize_width, border;
-static BOOL maximize_pressed, was_maximized, sizing;
+// Each framed window's own title bar, given by set_caption (pixels in client
+// space). The app can have several windows, so there is one of these each.
+typedef struct {
+	HWND hwnd;
+	WNDPROC godot_proc;  // Godot's window procedure, which ours wraps
+	int caption_height, caption_x, buttons_x, maximize_x, maximize_width, border;
+	BOOL maximize_pressed, was_maximized, sizing;
+} Frame;
+#define MAX_FRAMES 32
+static Frame frames[MAX_FRAMES];
 // The timer Godot draws from while Windows runs its loop for moving or
 // sizing a window (TIMER_ID_MOVE_REDRAW in display_server_windows.h).
 #define GODOT_MOVE_TIMER 1
 #define WM_REMEASURE (WM_APP + 0x4C)
+
+static Frame *frame_for(HWND hwnd) {
+	for (int i = 0; i < MAX_FRAMES; i++)
+		if (frames[i].hwnd == hwnd)
+			return &frames[i];
+	return NULL;
+}
 
 static POINT client_point(HWND hwnd, LPARAM lparam) {
 	POINT p = {(short)LOWORD(lparam), (short)HIWORD(lparam)};
@@ -102,15 +117,16 @@ static POINT client_point(HWND hwnd, LPARAM lparam) {
 	return p;
 }
 
-static BOOL over_maximize(HWND hwnd, POINT p) {
-	return p.y >= 0 && p.y < caption_height && p.x >= maximize_x && p.x < maximize_x + maximize_width;
+static BOOL over_maximize(const Frame *f, POINT p) {
+	return p.y >= 0 && p.y < f->caption_height && p.x >= f->maximize_x && p.x < f->maximize_x + f->maximize_width;
 }
 
 // What part of the window a point is on, as Windows sees it.
-static LRESULT hit_test(HWND hwnd, POINT p) {
+static LRESULT hit_test(const Frame *f, POINT p) {
 	RECT r;
-	GetClientRect(hwnd, &r);
-	if (!IsZoomed(hwnd) && border > 0) {
+	GetClientRect(f->hwnd, &r);
+	int border = f->border;
+	if (!IsZoomed(f->hwnd) && border > 0) {
 		int corner = border * 12 / 5;
 		BOOL top = p.y < border, bottom = p.y >= r.bottom - border;
 		BOOL left = p.x < border, right = p.x >= r.right - border;
@@ -125,13 +141,21 @@ static LRESULT hit_test(HWND hwnd, POINT p) {
 		if (left) return HTLEFT;
 		if (right) return HTRIGHT;
 	}
-	if (over_maximize(hwnd, p)) return HTMAXBUTTON;
-	if (p.y < caption_height && p.x >= caption_x && p.x < buttons_x) return HTCAPTION;
+	if (over_maximize(f, p)) return HTMAXBUTTON;
+	if (p.y < f->caption_height && p.x >= f->caption_x && p.x < f->buttons_x) return HTCAPTION;
 	return HTCLIENT;
 }
 
 static LRESULT CALLBACK frame_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam) {
+	Frame *f = frame_for(hwnd);
+	if (!f)
+		return DefWindowProcW(hwnd, msg, wparam, lparam);
+	WNDPROC godot_proc = f->godot_proc;
 	switch (msg) {
+	case WM_NCDESTROY:
+		// The window is going: free its place for another.
+		memset(f, 0, sizeof *f);
+		return CallWindowProcW(godot_proc, hwnd, msg, wparam, lparam);
 	case WM_STYLECHANGING:
 		// Windows only snaps windows with a resizable frame. Godot leaves it
 		// off windows without a frame, so keep putting it back (except in
@@ -145,7 +169,7 @@ static LRESULT CALLBACK frame_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lp
 		// ...but they take no room: the app draws all of the window.
 		// Maximised, Windows may hang the frame off the screen's edges, so
 		// keep the app inside the screen's work area.
-		if (wparam && caption_height > 0) {
+		if (wparam && f->caption_height > 0) {
 			RECT *r = ((NCCALCSIZE_PARAMS *)lparam)->rgrc;
 			if (IsZoomed(hwnd)) {
 				MONITORINFO monitor = {sizeof monitor};
@@ -153,13 +177,12 @@ static LRESULT CALLBACK frame_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lp
 					IntersectRect(&r[0], &r[0], &monitor.rcWork);
 			}
 			// Until the app draws its new size, Windows shows its old picture
-			// in the new window, at its new corner. That's where the graph
-			// goes while an edge is dragged, but otherwise (maximising,
-			// restoring) the graph stays where it is on the screen (see
-			// Graph._on_resized), so keep the old picture there too.
+			// in the new window, at its new corner. While an edge is dragged
+			// that is what's wanted; otherwise (maximising, restoring) keep
+			// the old picture where it was on the screen.
 			// (r[2] is where the app was; r[1] and r[2] say what to keep.)
 			RECT keep;
-			if (sizing)
+			if (f->sizing)
 				return 0;
 			if (IntersectRect(&keep, &r[0], &r[2])) {
 				r[1] = keep;
@@ -171,7 +194,7 @@ static LRESULT CALLBACK frame_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lp
 		break;
 	case WM_ENTERSIZEMOVE:
 	case WM_EXITSIZEMOVE:
-		sizing = msg == WM_ENTERSIZEMOVE;
+		f->sizing = msg == WM_ENTERSIZEMOVE;
 		break;
 	case WM_WINDOWPOSCHANGED: {
 		// Godot works out the size of a window without a frame itself, using
@@ -179,15 +202,15 @@ static LRESULT CALLBACK frame_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lp
 		// right after maximising or restoring. Measuring again puts it right.
 		LRESULT result = CallWindowProcW(godot_proc, hwnd, msg, wparam, lparam);
 		BOOL maximized = IsZoomed(hwnd);
-		if (maximized != was_maximized && !IsIconic(hwnd)) {
-			was_maximized = maximized;
+		if (maximized != f->was_maximized && !IsIconic(hwnd)) {
+			f->was_maximized = maximized;
 			PostMessageW(hwnd, WM_REMEASURE, 0, 0);
 		}
 		// While an edge is dragged, Godot draws only when its timer fires,
 		// and Windows holds timers back while the mouse keeps moving, so the
 		// app would wait for the mouse to stop before showing the new size.
 		// Firing it now draws each size as it comes.
-		if (sizing && !(((WINDOWPOS *)lparam)->flags & SWP_NOSIZE))
+		if (f->sizing && !(((WINDOWPOS *)lparam)->flags & SWP_NOSIZE))
 			CallWindowProcW(godot_proc, hwnd, WM_TIMER, GODOT_MOVE_TIMER, 0);
 		return result;
 	}
@@ -195,8 +218,8 @@ static LRESULT CALLBACK frame_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lp
 		SetWindowPos(hwnd, NULL, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
 		return 0;
 	case WM_NCHITTEST:
-		if (caption_height > 0) {
-			LRESULT hit = hit_test(hwnd, client_point(hwnd, lparam));
+		if (f->caption_height > 0) {
+			LRESULT hit = hit_test(f, client_point(hwnd, lparam));
 			if (hit != HTCLIENT)
 				return hit;
 		}
@@ -206,7 +229,7 @@ static LRESULT CALLBACK frame_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lp
 	case WM_NCLBUTTONDOWN:
 	case WM_NCLBUTTONDBLCLK:
 		if (wparam == HTMAXBUTTON) {
-			maximize_pressed = TRUE;
+			f->maximize_pressed = TRUE;
 			return 0;
 		}
 		break;
@@ -223,9 +246,9 @@ static LRESULT CALLBACK frame_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lp
 		break;
 	case WM_NCLBUTTONUP:
 		if (wparam == HTMAXBUTTON) {
-			if (maximize_pressed)
+			if (f->maximize_pressed)
 				ShowWindow(hwnd, IsZoomed(hwnd) ? SW_RESTORE : SW_MAXIMIZE);
-			maximize_pressed = FALSE;
+			f->maximize_pressed = FALSE;
 			return 0;
 		}
 		break;
@@ -233,24 +256,35 @@ static LRESULT CALLBACK frame_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lp
 	return CallWindowProcW(godot_proc, hwnd, msg, wparam, lparam);
 }
 
+// Returns false when there is no room for another framed window.
 static int64_t set_caption(const int64_t *args) {
 	HWND hwnd = (HWND)(intptr_t)args[0];
-	BOOL had_caption = caption_height > 0;
-	caption_height = (int)args[1];
-	caption_x = (int)args[2];
-	buttons_x = (int)args[3];
-	maximize_x = (int)args[4];
-	maximize_width = (int)args[5];
-	border = (int)args[6];
-	BOOL install = hwnd != frame_hwnd;
+	if (!hwnd)
+		return 0;
+	Frame *f = frame_for(hwnd);
+	BOOL install = f == NULL;
 	if (install) {
-		frame_hwnd = hwnd;
-		godot_proc = (WNDPROC)SetWindowLongPtrW(hwnd, GWLP_WNDPROC, (LONG_PTR)frame_proc);
+		f = frame_for(NULL);  // a free place
+		if (!f)
+			return 0;
+		memset(f, 0, sizeof *f);
+	}
+	BOOL had_caption = f->caption_height > 0;
+	f->caption_height = (int)args[1];
+	f->caption_x = (int)args[2];
+	f->buttons_x = (int)args[3];
+	f->maximize_x = (int)args[4];
+	f->maximize_width = (int)args[5];
+	f->border = (int)args[6];
+	if (install) {
+		f->godot_proc = (WNDPROC)GetWindowLongPtrW(hwnd, GWLP_WNDPROC);
+		f->hwnd = hwnd;
+		SetWindowLongPtrW(hwnd, GWLP_WNDPROC, (LONG_PTR)frame_proc);
 		SetWindowLongPtrW(hwnd, GWL_STYLE, framed_style((DWORD)GetWindowLongPtrW(hwnd, GWL_STYLE)));
 	}
 	// Have Windows measure the frame again, only when that changes (doing it
 	// while the window is being snapped would undo the snap).
-	if (install || had_caption != (caption_height > 0))
+	if (install || had_caption != (f->caption_height > 0))
 		SetWindowPos(hwnd, NULL, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
 	return 1;
 }
@@ -260,19 +294,39 @@ static int64_t set_maximized(const int64_t *args) {
 	return 1;
 }
 
+// Puts the window's corner at screen point (x, y), keeping its size. Godot's
+// own call measures a frame the window doesn't show, and so resizes it.
+static int64_t move_window(const int64_t *args) {
+	return SetWindowPos((HWND)(intptr_t)args[0], NULL, (int)args[1], (int)args[2], 0, 0,
+		SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE) != 0;
+}
+
+// Puts the window at a rectangle on the screen, for the same reason.
+static int64_t place_window(const int64_t *args) {
+	return SetWindowPos((HWND)(intptr_t)args[0], NULL, (int)args[1], (int)args[2], (int)args[3], (int)args[4],
+		SWP_NOZORDER | SWP_NOACTIVATE) != 0;
+}
+
+// True while any framed window is being moved or resized.
 static int64_t is_sizing(const int64_t *args) {
 	(void)args;
-	return sizing;
+	for (int i = 0; i < MAX_FRAMES; i++)
+		if (frames[i].hwnd && frames[i].sizing)
+			return 1;
+	return 0;
 }
 
 static int64_t caption_button_state(const int64_t *args) {
 	HWND hwnd = (HWND)(intptr_t)args[0];
+	Frame *f = hwnd ? frame_for(hwnd) : NULL;
+	if (!f)
+		return 0;
 	POINT cursor;
 	GetCursorPos(&cursor);
-	BOOL over = WindowFromPoint(cursor) == hwnd && ScreenToClient(hwnd, &cursor) && over_maximize(hwnd, cursor);
-	if (maximize_pressed && !(GetAsyncKeyState(GetSystemMetrics(SM_SWAPBUTTON) ? VK_RBUTTON : VK_LBUTTON) & 0x8000))
-		maximize_pressed = FALSE;  // let go somewhere else
-	return (over ? 1 : 0) | (maximize_pressed && over ? 2 : 0);
+	BOOL over = WindowFromPoint(cursor) == hwnd && ScreenToClient(hwnd, &cursor) && over_maximize(f, cursor);
+	if (f->maximize_pressed && !(GetAsyncKeyState(GetSystemMetrics(SM_SWAPBUTTON) ? VK_RBUTTON : VK_LBUTTON) & 0x8000))
+		f->maximize_pressed = FALSE;  // let go somewhere else
+	return (over ? 1 : 0) | (f->maximize_pressed && over ? 2 : 0);
 }
 
 // --- Registering them with Godot ---------------------------------------------
@@ -299,6 +353,8 @@ static const Method METHODS[] = {
 	{"set_maximized", set_maximized, BOOL_, 2, {"hwnd", "maximized"}, {INT_, BOOL_}},
 	{"caption_button_state", caption_button_state, INT_, 1, {"hwnd"}, {INT_}},
 	{"is_sizing", is_sizing, BOOL_, 0, {NULL}, {0}},
+	{"move_window", move_window, BOOL_, 3, {"hwnd", "x", "y"}, {INT_, INT_, INT_}},
+	{"place_window", place_window, BOOL_, 5, {"hwnd", "x", "y", "width", "height"}, {INT_, INT_, INT_, INT_, INT_}},
 };
 #define METHOD_COUNT (sizeof METHODS / sizeof METHODS[0])
 
