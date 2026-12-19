@@ -41,9 +41,7 @@ var win := false
 var _wallpaper: ColorRect
 var _frame: Frame
 var _content: Control
-var _mover: Control  # moves the window for presses on a macOS-style top bar
 var _anchor: Control  # tells the frame how tall that bar is
-var _bar_held := false  # a press on that bar is being followed
 
 
 func _ready() -> void:
@@ -59,10 +57,6 @@ func _ready() -> void:
 		_frame = Frame.new()
 		_frame.close_pressed.connect(close_pressed.emit)
 		add_child(_frame)
-		_mover = _frame.new_drag_area()
-		_mover.size = Vector2.ZERO
-		_mover.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(_mover)
 		_anchor = Control.new()
 		_anchor.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_anchor.size = Vector2(0, MAC_BAR)
@@ -103,6 +97,8 @@ func rebuild() -> void:
 	if _content:
 		_content.queue_free()
 
+	if _frame:
+		_frame.bar_drag = 0.0 if win else MAC_BAR
 	var ctx := {"theme": theme, "popup": "", "win": win, "inset": 0 if win else 38}
 	var screen: Control = SCREENS[screen_index].script.build(ctx)
 	var window: PanelContainer
@@ -133,7 +129,7 @@ func rebuild() -> void:
 			lights.size = lights.custom_minimum_size)
 		if _frame:
 			# No strip to hand to Windows here: toolbars reach the top edge.
-			# `_input` moves the window instead.
+			# The frame moves the window for presses on empty parts of it.
 			_frame.track(_anchor, _anchor)
 	# The system draws this window's corners, border and shadow, so the
 	# theme's window panel is reduced to its fill.
@@ -147,34 +143,3 @@ func rebuild() -> void:
 	add_child(window)
 	window.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_content = window
-
-
-## In the macOS layout, a press near the top that lands on nothing you can
-## use (a panel, a label, empty space) moves the window, as a title bar does.
-## Seen before the controls see it: the theme's panels take presses themselves,
-## so one would never reach a handler on the window behind them.
-func _input(event: InputEvent) -> void:
-	if _frame == null or win:
-		return
-	var button := event as InputEventMouseButton
-	if button and button.button_index == MOUSE_BUTTON_LEFT:
-		if button.pressed:
-			_bar_held = button.position.y <= MAC_BAR and _is_passive(get_viewport().gui_get_hovered_control())
-		elif not _bar_held:
-			return
-		if _bar_held:
-			_mover._gui_input(event)
-			get_viewport().set_input_as_handled()
-		if not button.pressed:
-			_bar_held = false
-	elif event is InputEventMouseMotion and _bar_held:
-		_mover._gui_input(event)
-
-
-## True for a control that does nothing when pressed.
-func _is_passive(control: Control) -> bool:
-	if control == null:
-		return true
-	if control is TabContainer or control is SplitContainer:
-		return false
-	return control is Container or control is Panel or control is Label or control is TextureRect or control is ColorRect

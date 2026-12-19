@@ -32,6 +32,12 @@ var _restore_rect := Rect2i()  # where the window was before maximising
 var _bar: Control
 var _drag: Control
 var _buttons: CaptionButtons
+## For a layout with no title bar of its own, where toolbars reach the top
+## edge: within this many pixels of the top, a press on anything that isn't a
+## control you can use (a panel, a label, a gap) moves the window. 0 for off.
+var bar_drag := 0.0
+var _mover: Control  # a DragArea of its own, to do the moving
+var _bar_held := false  # such a press is being followed
 
 
 ## Whether this window should draw its own frame: on Windows, in a window of
@@ -56,7 +62,37 @@ func _ready() -> void:
 		_handles = _make_handles()
 		add_child(_handles)
 	window.size_changed.connect(_update)
+	_mover = DragArea.new(self)
+	_mover.size = Vector2.ZERO
+	_mover.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(_mover)
 	set_process(native)
+
+
+## Seen before the controls see it: a theme's panels take presses themselves,
+## so one would never reach a handler on the window behind them.
+func _input(event: InputEvent) -> void:
+	var button := event as InputEventMouseButton
+	if button and button.button_index == MOUSE_BUTTON_LEFT:
+		if button.pressed:
+			_bar_held = bar_drag > 0 and button.position.y <= bar_drag and _is_passive(get_viewport().gui_get_hovered_control())
+		if not _bar_held:
+			return
+		_mover._gui_input(event)
+		get_viewport().set_input_as_handled()
+		if not button.pressed:
+			_bar_held = false
+	elif event is InputEventMouseMotion and _bar_held:
+		_mover._gui_input(event)
+
+
+## True for a control that does nothing when pressed.
+func _is_passive(control: Control) -> bool:
+	if control == null:
+		return true
+	if control is TabContainer or control is SplitContainer or control is DragArea:
+		return false
+	return control is Container or control is Panel or control is Label or control is TextureRect or control is ColorRect
 
 
 func _hwnd() -> int:

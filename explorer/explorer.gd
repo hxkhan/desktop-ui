@@ -405,6 +405,7 @@ func _build_win(search: Control) -> Control:
 		var buttons := _chrome.new_caption_buttons()
 		top = UI.hbox([UI.margin(_tab_row, 8, 8, 0, 0), drag, buttons], 0)
 		_chrome.track(top, drag, buttons)
+		_chrome.bar_drag = 0.0
 	else:
 		top = UI.margin(UI.hbox([_tab_row, UI.spacer()], 0), 8, 8, 8, 0)
 	return UI.vbox([top, bar, HSeparator.new(), UI.expand(layer, true, true)], 0)
@@ -443,6 +444,8 @@ func _build_mac(search: Control) -> Control:
 	var side_content: Control = _places
 	if _chrome:
 		_chrome.track(toolbar_box, gap)
+		# The rest of the top, around the buttons and above the sidebar, too.
+		_chrome.bar_drag = 52.0
 		var lights := UI.hbox([_chrome.new_traffic_lights(), _chrome.new_drag_area()], 0)
 		side_content = UI.vbox([UI.margin(lights, 10, 10, 0, 8), UI.expand(_places, true, true)], 0)
 	var side := UI.panel("SidebarPanel", side_content)
@@ -1384,6 +1387,8 @@ func _show_crumbs() -> void:
 			b.add_theme_font_size_override("font_size", theme.get_font_size("font_size", "CaptionLabel"))
 		b.pressed.connect(_go.bind(parts[i][1], true))
 		_crumb_host.add_child(b)
+		if _win:
+			_slim(b)
 	# Clicking the empty part of the address box lets you type a path.
 	var blank := Control.new()
 	blank.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1391,6 +1396,20 @@ func _show_crumbs() -> void:
 	blank.gui_input.connect(_on_blank_input)
 	_crumb_host.add_child(blank)
 	_show_path_end.call_deferred()
+
+
+## Takes a button's vertical padding down to a sliver. The crumbs sit inside
+## the address box, which has padding of its own; with a full button's padding
+## on top of that, the box grew far taller than the theme's text fields.
+func _slim(button: Button) -> void:
+	if not button.is_inside_tree():
+		button.tree_entered.connect(_slim.bind(button), CONNECT_ONE_SHOT)
+		return
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		var box := button.get_theme_stylebox(state).duplicate() as StyleBox
+		box.content_margin_top = 2
+		box.content_margin_bottom = 2
+		button.add_theme_stylebox_override(state, box)
 
 
 ## Keeps the current folder, the end of the path, in view.
@@ -1406,6 +1425,9 @@ func _on_blank_input(event: InputEvent) -> void:
 
 
 func _edit_path() -> void:
+	# The text field is shorter than the crumbs; it is held at their height
+	# so that the bar doesn't shift when you start typing.
+	var height := _crumb_host.size.y
 	for c in _crumb_host.get_children():
 		_crumb_host.remove_child(c)
 		c.queue_free()
@@ -1414,6 +1436,7 @@ func _edit_path() -> void:
 	edit.theme_type_variation = "BareLineEdit"
 	edit.text = _path.replace("/", "\\") if FS.is_windows() else _path
 	edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	edit.custom_minimum_size.y = height
 	edit.text_submitted.connect(_path_typed)
 	edit.focus_exited.connect(_path_edit_left)
 	_crumb_host.add_child(edit)
