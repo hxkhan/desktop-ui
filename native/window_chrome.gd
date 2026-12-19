@@ -1,6 +1,7 @@
 extends Control
-## The explorer's own window frame on Windows, used instead of the native title
-## bar so that tabs and toolbars can sit where the title bar would be.
+## A window's own frame on Windows, used instead of the native title bar so
+## that tabs and toolbars can sit where the title bar would be. The explorer
+## and the showcase both use it.
 ## Adapted from Locus's title bar.
 ##
 ## With native/window_frame.c loaded (the usual case), Windows is told which
@@ -69,7 +70,8 @@ func track(bar: Control, drag: Control, buttons: CaptionButtons = null) -> void:
 	_bar = bar
 	_drag = drag
 	_buttons = buttons
-	drag.item_rect_changed.connect(_update)
+	if not drag.item_rect_changed.is_connected(_update):
+		drag.item_rect_changed.connect(_update)
 	_update.call_deferred()
 
 
@@ -272,6 +274,13 @@ class DragArea extends Control:
 ## Minimise, maximise and close, as on a Windows title bar.
 class CaptionButtons extends HBoxContainer:
 	var maximize: WindowButton
+	## The glyph colour, for buttons that sit on something other than the
+	## theme's window fill. Null follows the theme.
+	var ink: Variant = null:
+		set(value):
+			ink = value
+			for b in get_children():
+				b.ink = value
 
 	func _init(chrome: Control) -> void:
 		add_theme_constant_override("separation", 0)
@@ -305,6 +314,10 @@ class WindowButton extends Button:
 			if value != native_state:
 				native_state = value
 				queue_redraw()
+	var ink: Variant = null:
+		set(value):
+			ink = value
+			queue_redraw()
 
 	func _init(button_kind: Kind, tip: String) -> void:
 		kind = button_kind
@@ -318,7 +331,7 @@ class WindowButton extends Button:
 		mouse_exited.connect(queue_redraw)
 
 	func _draw() -> void:
-		var text := get_theme_color("font_color", "Label")
+		var text: Color = ink if ink != null else get_theme_color("font_color", "Label")
 		var hot: bool = is_hovered() or native_state & 1
 		var down: bool = is_pressed() or native_state & 2
 		var color := text

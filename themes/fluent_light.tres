@@ -30,6 +30,7 @@ texture_margin_right = 5.0
 texture_margin_bottom = 5.0
 metadata/radii = [4.0, 4.0, 4.0, 4.0]
 metadata/bg_alpha = 0.3
+metadata/bg = Color(0.976, 0.976, 0.976, 0.3)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_4ddvq"]
 bg_color = Color(0, 0, 0, 0)
@@ -63,6 +64,7 @@ texture_margin_right = 5.0
 texture_margin_bottom = 5.0
 metadata/radii = [4.0, 4.0, 4.0, 4.0]
 metadata/bg_alpha = 0.5
+metadata/bg = Color(0.976, 0.976, 0.976, 0.5)
 
 [sub_resource type="DPITexture" id="DPITexture_llswp"]
 _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"12.0\" height=\"12.0\" viewBox=\"0 0 12.0 12.0\"><path d=\"M4.0 0.5L8.0 0.5A3.5 3.5 0 0 1 11.5 4.0L11.5 8.0A3.5 3.5 0 0 1 8.0 11.5L4.0 11.5A3.5 3.5 0 0 1 0.5 8.0L0.5 4.0A3.5 3.5 0 0 1 4.0 0.5Z\" fill=\"#f9f9f9\" fill-opacity=\"0.3\" stroke=\"#000000\" stroke-opacity=\"0.09\" stroke-width=\"1.0\"/></svg>"
@@ -79,6 +81,7 @@ texture_margin_right = 5.0
 texture_margin_bottom = 5.0
 metadata/radii = [4.0, 4.0, 4.0, 4.0]
 metadata/bg_alpha = 0.3
+metadata/bg = Color(0.976, 0.976, 0.976, 0.3)
 
 [sub_resource type="DPITexture" id="DPITexture_xobhf"]
 _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"12.0\" height=\"12.0\" viewBox=\"0 0 12.0 12.0\"><path d=\"M4.0 0.5L8.0 0.5A3.5 3.5 0 0 1 11.5 4.0L11.5 8.0A3.5 3.5 0 0 1 8.0 11.5L4.0 11.5A3.5 3.5 0 0 1 0.5 8.0L0.5 4.0A3.5 3.5 0 0 1 4.0 0.5Z\" fill=\"#ffffff\" fill-opacity=\"0.7\" stroke=\"#000000\" stroke-opacity=\"0.09\" stroke-width=\"1.0\"/></svg>"
@@ -95,6 +98,7 @@ texture_margin_right = 5.0
 texture_margin_bottom = 5.0
 metadata/radii = [4.0, 4.0, 4.0, 4.0]
 metadata/bg_alpha = 0.7
+metadata/bg = Color(1, 1, 1, 0.7)
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_8onec"]
 content_margin_left = 12.0
@@ -108,6 +112,7 @@ texture_margin_right = 5.0
 texture_margin_bottom = 5.0
 metadata/radii = [4.0, 4.0, 4.0, 4.0]
 metadata/bg_alpha = 0.3
+metadata/bg = Color(0.976, 0.976, 0.976, 0.3)
 
 [sub_resource type="DPITexture" id="DPITexture_a60fi"]
 _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"64.0\" height=\"64.0\" viewBox=\"0 0 64.0 64.0\"><mask id=\"m\"><rect width=\"64.0\" height=\"64.0\" fill=\"#fff\"/><path d=\"M30.0 22.0L34.0 22.0A8.0 8.0 0 0 1 42.0 30.0L42.0 34.0A8.0 8.0 0 0 1 34.0 42.0L30.0 42.0A8.0 8.0 0 0 1 22.0 34.0L22.0 30.0A8.0 8.0 0 0 1 30.0 22.0Z\" fill=\"#000\"/></mask><g mask=\"url(#m)\"><path d=\"M30.0 26.0L34.0 26.0A10.0 10.0 0 0 1 44.0 36.0L44.0 40.0A10.0 10.0 0 0 1 34.0 50.0L30.0 50.0A10.0 10.0 0 0 1 20.0 40.0L20.0 36.0A10.0 10.0 0 0 1 30.0 26.0Z\" fill=\"#000000\" fill-opacity=\"0.019\"/><path d=\"M30.0 24.0L34.0 24.0A12.0 12.0 0 0 1 46.0 36.0L46.0 40.0A12.0 12.0 0 0 1 34.0 52.0L30.0 52.0A12.0 12.0 0 0 1 18.0 40.0L18.0 36.0A12.0 12.0 0 0 1 30.0 24.0Z\" fill=\"#000000\" fill-opacity=\"0.019\"/><path d=\"M30.0 22.0L34.0 22.0A14.0 14.0 0 0 1 48.0 36.0L48.0 40.0A14.0 14.0 0 0 1 34.0 54.0L30.0 54.0A14.0 14.0 0 0 1 16.0 40.0L16.0 36.0A14.0 14.0 0 0 1 30.0 22.0Z\" fill=\"#000000\" fill-opacity=\"0.019\"/><path d=\"M30.0 20.0L34.0 20.0A16.0 16.0 0 0 1 50.0 36.0L50.0 40.0A16.0 16.0 0 0 1 34.0 56.0L30.0 56.0A16.0 16.0 0 0 1 14.0 40.0L14.0 36.0A16.0 16.0 0 0 1 30.0 20.0Z\" fill=\"#000000\" fill-opacity=\"0.019\"/><path d=\"M30.0 18.0L34.0 18.0A18.0 18.0 0 0 1 52.0 36.0L52.0 40.0A18.0 18.0 0 0 1 34.0 58.0L30.0 58.0A18.0 18.0 0 0 1 12.0 40.0L12.0 36.0A18.0 18.0 0 0 1 30.0 18.0Z\" fill=\"#000000\" fill-opacity=\"0.019\"/><path d=\"M30.0 16.0L34.0 16.0A20.0 20.0 0 0 1 54.0 36.0L54.0 40.0A20.0 20.0 0 0 1 34.0 60.0L30.0 60.0A20.0 20.0 0 0 1 10.0 40.0L10.0 36.0A20.0 20.0 0 0 1 30.0 16.0Z\" fill=\"#000000\" fill-opacity=\"0.019\"/><path d=\"M30.0 14.0L34.0 14.0A22.0 22.0 0 0 1 56.0 36.0L56.0 40.0A22.0 22.0 0 0 1 34.0 62.0L30.0 62.0A22.0 22.0 0 0 1 8.0 40.0L8.0 36.0A22.0 22.0 0 0 1 30.0 14.0Z\" fill=\"#000000\" fill-opacity=\"0.019\"/><path d=\"M30.0 12.0L34.0 12.0A24.0 24.0 0 0 1 58.0 36.0L58.0 40.0A24.0 24.0 0 0 1 34.0 64.0L30.0 64.0A24.0 24.0 0 0 1 6.0 40.0L6.0 36.0A24.0 24.0 0 0 1 30.0 12.0Z\" fill=\"#000000\" fill-opacity=\"0.019\"/></g><path d=\"M30.0 22.5L34.0 22.5A7.5 7.5 0 0 1 41.5 30.0L41.5 34.0A7.5 7.5 0 0 1 34.0 41.5L30.0 41.5A7.5 7.5 0 0 1 22.5 34.0L22.5 30.0A7.5 7.5 0 0 1 30.0 22.5Z\" fill=\"#f9f9f9\" fill-opacity=\"1.0\" stroke=\"#000000\" stroke-opacity=\"0.08\" stroke-width=\"1.0\"/></svg>"
@@ -128,6 +133,7 @@ expand_margin_right = 22.0
 expand_margin_bottom = 22.0
 metadata/radii = [8.0, 8.0, 8.0, 8.0]
 metadata/bg_alpha = 1.0
+metadata/bg = Color(0.9764706, 0.9764706, 0.9764706, 1)
 
 [sub_resource type="DPITexture" id="DPITexture_4g76r"]
 _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20.0\" height=\"20.0\" viewBox=\"0 0 16.0 16.0\"><rect x=\"0.5\" y=\"0.5\" width=\"15\" height=\"15\" rx=\"3.2\" fill=\"#005fb8\" fill-opacity=\"1.0\"/><path d=\"M4.3 8.4l2.5 2.6 4.9-5.7\" fill=\"none\" stroke=\"#ffffff\" stroke-opacity=\"1.0\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>"
@@ -211,6 +217,7 @@ texture_margin_right = 5.0
 texture_margin_bottom = 5.0
 metadata/radii = [4.0, 4.0, 4.0, 4.0]
 metadata/bg_alpha = 1.0
+metadata/bg = Color(0.9764706, 0.9764706, 0.9764706, 1)
 
 [sub_resource type="DPITexture" id="DPITexture_5l7os"]
 _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16.0\" height=\"16.0\" viewBox=\"0 0 16.0 16.0\"><g fill=\"none\" stroke=\"#000000\" stroke-opacity=\"0.9\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 3v10M3 8h10\"/></g></svg>"
@@ -268,6 +275,7 @@ texture_margin_right = 5.0
 texture_margin_bottom = 5.0
 metadata/radii = [4.0, 4.0, 4.0, 4.0]
 metadata/bg_alpha = 0.7
+metadata/bg = Color(1, 1, 1, 0.7)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_aoi6v"]
 bg_color = Color(0, 0, 0, 0)
@@ -308,6 +316,7 @@ texture_margin_right = 9.0
 texture_margin_bottom = 9.0
 metadata/radii = [8, 0, 8, 0]
 metadata/bg_alpha = 0.5
+metadata/bg = Color(1, 1, 1, 0.5)
 
 [sub_resource type="DPITexture" id="DPITexture_5237p"]
 _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16.0\" height=\"16.0\" viewBox=\"0 0 16.0 16.0\"><g fill=\"none\" stroke=\"#000000\" stroke-opacity=\"0.9\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M10 4L6 8l4 4\"/></g></svg>"
@@ -472,6 +481,7 @@ texture_margin_right = 7.0
 texture_margin_bottom = 7.0
 metadata/radii = [0, 0, 6, 6]
 metadata/bg_alpha = 0.7
+metadata/bg = Color(1, 1, 1, 0.7)
 
 [sub_resource type="DPITexture" id="DPITexture_201is"]
 _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16.0\" height=\"16.0\" viewBox=\"0 0 16.0 16.0\"><path d=\"M6.0 0.5L10.0 0.5A5.5 5.5 0 0 1 15.5 6.0L15.5 10.0A5.5 5.5 0 0 1 10.0 15.5L6.0 15.5A5.5 5.5 0 0 1 0.5 10.0L0.5 6.0A5.5 5.5 0 0 1 6.0 0.5Z\" fill=\"#f1f1f1\" fill-opacity=\"0.712\" stroke=\"#000000\" stroke-opacity=\"0.06\" stroke-width=\"1.0\"/></svg>"
@@ -488,6 +498,7 @@ texture_margin_right = 7.0
 texture_margin_bottom = 7.0
 metadata/radii = [6.0, 6.0, 6.0, 6.0]
 metadata/bg_alpha = 0.712
+metadata/bg = Color(0.9438202, 0.9438202, 0.9438202, 0.712)
 
 [sub_resource type="DPITexture" id="DPITexture_1xcv2"]
 _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16.0\" height=\"16.0\" viewBox=\"0 0 16.0 16.0\"><path d=\"M6.0 0.5L10.0 0.5A5.5 5.5 0 0 1 15.5 6.0L15.5 10.0A5.5 5.5 0 0 1 10.0 15.5L6.0 15.5A5.5 5.5 0 0 1 0.5 10.0L0.5 6.0A5.5 5.5 0 0 1 6.0 0.5Z\" fill=\"#ffffff\" fill-opacity=\"0.7\" stroke=\"#000000\" stroke-opacity=\"0.06\" stroke-width=\"1.0\"/></svg>"
@@ -504,6 +515,7 @@ texture_margin_right = 7.0
 texture_margin_bottom = 7.0
 metadata/radii = [6.0, 6.0, 6.0, 6.0]
 metadata/bg_alpha = 0.7
+metadata/bg = Color(1, 1, 1, 0.7)
 
 [sub_resource type="DPITexture" id="DPITexture_3d1js"]
 _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16.0\" height=\"16.0\" viewBox=\"0 0 16.0 16.0\"><path d=\"M6.0 0.5L10.0 0.5A5.5 5.5 0 0 1 15.5 6.0L15.5 15.5L0.5 15.5L0.5 6.0A5.5 5.5 0 0 1 6.0 0.5Z\" fill=\"#f1f1f1\" fill-opacity=\"0.712\" stroke=\"#000000\" stroke-opacity=\"0.06\" stroke-width=\"1.0\"/></svg>"
@@ -520,6 +532,7 @@ texture_margin_right = 7.0
 texture_margin_bottom = 7.0
 metadata/radii = [6, 6, 0, 0]
 metadata/bg_alpha = 0.712
+metadata/bg = Color(0.9438202, 0.9438202, 0.9438202, 0.712)
 
 [sub_resource type="DPITexture" id="DPITexture_jjsla"]
 _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16.0\" height=\"16.0\" viewBox=\"0 0 16.0 16.0\"><path d=\"M6.0 0.5L10.0 0.5A5.5 5.5 0 0 1 15.5 6.0L15.5 15.5L0.5 15.5L0.5 6.0A5.5 5.5 0 0 1 6.0 0.5Z\" fill=\"#ffffff\" fill-opacity=\"0.7\" stroke=\"#000000\" stroke-opacity=\"0.06\" stroke-width=\"1.0\"/></svg>"
@@ -536,6 +549,7 @@ texture_margin_right = 7.0
 texture_margin_bottom = 7.0
 metadata/radii = [6, 6, 0, 0]
 metadata/bg_alpha = 0.7
+metadata/bg = Color(1, 1, 1, 0.7)
 
 [sub_resource type="DPITexture" id="DPITexture_ute6o"]
 _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"44.0\" height=\"44.0\" viewBox=\"0 0 44.0 44.0\"><mask id=\"m\"><rect width=\"44.0\" height=\"44.0\" fill=\"#fff\"/><path d=\"M20.0 16.0L24.0 16.0A4.0 4.0 0 0 1 28.0 20.0L28.0 24.0A4.0 4.0 0 0 1 24.0 28.0L20.0 28.0A4.0 4.0 0 0 1 16.0 24.0L16.0 20.0A4.0 4.0 0 0 1 20.0 16.0Z\" fill=\"#000\"/></mask><g mask=\"url(#m)\"><path d=\"M20.0 18.0L24.0 18.0A6.0 6.0 0 0 1 30.0 24.0L30.0 28.0A6.0 6.0 0 0 1 24.0 34.0L20.0 34.0A6.0 6.0 0 0 1 14.0 28.0L14.0 24.0A6.0 6.0 0 0 1 20.0 18.0Z\" fill=\"#000000\" fill-opacity=\"0.0\"/><path d=\"M20.0 16.0L24.0 16.0A8.0 8.0 0 0 1 32.0 24.0L32.0 28.0A8.0 8.0 0 0 1 24.0 36.0L20.0 36.0A8.0 8.0 0 0 1 12.0 28.0L12.0 24.0A8.0 8.0 0 0 1 20.0 16.0Z\" fill=\"#000000\" fill-opacity=\"0.0\"/><path d=\"M20.0 14.0L24.0 14.0A10.0 10.0 0 0 1 34.0 24.0L34.0 28.0A10.0 10.0 0 0 1 24.0 38.0L20.0 38.0A10.0 10.0 0 0 1 10.0 28.0L10.0 24.0A10.0 10.0 0 0 1 20.0 14.0Z\" fill=\"#000000\" fill-opacity=\"0.0\"/><path d=\"M20.0 12.0L24.0 12.0A12.0 12.0 0 0 1 36.0 24.0L36.0 28.0A12.0 12.0 0 0 1 24.0 40.0L20.0 40.0A12.0 12.0 0 0 1 8.0 28.0L8.0 24.0A12.0 12.0 0 0 1 20.0 12.0Z\" fill=\"#000000\" fill-opacity=\"0.0\"/><path d=\"M20.0 10.0L24.0 10.0A14.0 14.0 0 0 1 38.0 24.0L38.0 28.0A14.0 14.0 0 0 1 24.0 42.0L20.0 42.0A14.0 14.0 0 0 1 6.0 28.0L6.0 24.0A14.0 14.0 0 0 1 20.0 10.0Z\" fill=\"#000000\" fill-opacity=\"0.0\"/><path d=\"M20.0 8.0L24.0 8.0A16.0 16.0 0 0 1 40.0 24.0L40.0 28.0A16.0 16.0 0 0 1 24.0 44.0L20.0 44.0A16.0 16.0 0 0 1 4.0 28.0L4.0 24.0A16.0 16.0 0 0 1 20.0 8.0Z\" fill=\"#000000\" fill-opacity=\"0.0\"/></g><path d=\"M20.0 16.5L24.0 16.5A3.5 3.5 0 0 1 27.5 20.0L27.5 24.0A3.5 3.5 0 0 1 24.0 27.5L20.0 27.5A3.5 3.5 0 0 1 16.5 24.0L16.5 20.0A3.5 3.5 0 0 1 20.0 16.5Z\" fill=\"#f2f2f2\" fill-opacity=\"0.72\" stroke=\"#000000\" stroke-opacity=\"0.1\" stroke-width=\"1.0\"/></svg>"
@@ -556,6 +570,7 @@ expand_margin_right = 16.0
 expand_margin_bottom = 16.0
 metadata/radii = [4.0, 4.0, 4.0, 4.0]
 metadata/bg_alpha = 0.72
+metadata/bg = Color(0.95, 0.95, 0.95, 0.72)
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_mcgkx"]
 content_margin_left = 9.0
@@ -569,6 +584,7 @@ texture_margin_right = 5.0
 texture_margin_bottom = 5.0
 metadata/radii = [4.0, 4.0, 4.0, 4.0]
 metadata/bg_alpha = 0.7
+metadata/bg = Color(1, 1, 1, 0.7)
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_w4t4v"]
 content_margin_left = 9.0
@@ -582,6 +598,7 @@ texture_margin_right = 5.0
 texture_margin_bottom = 5.0
 metadata/radii = [4.0, 4.0, 4.0, 4.0]
 metadata/bg_alpha = 0.5
+metadata/bg = Color(0.976, 0.976, 0.976, 0.5)
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_uind6"]
 content_margin_left = 9.0
@@ -595,6 +612,7 @@ texture_margin_right = 5.0
 texture_margin_bottom = 5.0
 metadata/radii = [4.0, 4.0, 4.0, 4.0]
 metadata/bg_alpha = 0.3
+metadata/bg = Color(0.976, 0.976, 0.976, 0.3)
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_5gbvc"]
 content_margin_left = 9.0
@@ -608,6 +626,7 @@ texture_margin_right = 5.0
 texture_margin_bottom = 5.0
 metadata/radii = [4.0, 4.0, 4.0, 4.0]
 metadata/bg_alpha = 0.7
+metadata/bg = Color(1, 1, 1, 0.7)
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_6udl0"]
 content_margin_left = 4.0
@@ -621,6 +640,7 @@ texture_margin_right = 5.0
 texture_margin_bottom = 5.0
 metadata/radii = [4.0, 4.0, 4.0, 4.0]
 metadata/bg_alpha = 0.7
+metadata/bg = Color(1, 1, 1, 0.7)
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_1tvog"]
 content_margin_left = 4.0
@@ -634,6 +654,7 @@ texture_margin_right = 5.0
 texture_margin_bottom = 5.0
 metadata/radii = [4.0, 4.0, 4.0, 4.0]
 metadata/bg_alpha = 0.7
+metadata/bg = Color(1, 1, 1, 0.7)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mrlih"]
 bg_color = Color(0.9529412, 0.9529412, 0.9529412, 1)
@@ -654,6 +675,7 @@ texture_margin_right = 5.0
 texture_margin_bottom = 5.0
 metadata/radii = [0, 0, 4, 4]
 metadata/bg_alpha = 0.7
+metadata/bg = Color(1, 1, 1, 0.7)
 
 [sub_resource type="DPITexture" id="DPITexture_lrkua"]
 _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"12.0\" height=\"12.0\" viewBox=\"0 0 12.0 12.0\"><path d=\"M0.5 0.5L11.5 0.5L11.5 8.0A3.5 3.5 0 0 1 8.0 11.5L4.0 11.5A3.5 3.5 0 0 1 0.5 8.0L0.5 0.5Z\" fill=\"#ffffff\" fill-opacity=\"0.7\" stroke=\"#005fb8\" stroke-opacity=\"1.0\" stroke-width=\"1.0\"/></svg>"
@@ -670,6 +692,7 @@ texture_margin_right = 5.0
 texture_margin_bottom = 5.0
 metadata/radii = [0, 0, 4, 4]
 metadata/bg_alpha = 0.7
+metadata/bg = Color(1, 1, 1, 0.7)
 
 [sub_resource type="DPITexture" id="DPITexture_3h56w"]
 _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"12.0\" height=\"12.0\" viewBox=\"0 0 12.0 12.0\"><path d=\"M4.0 0.5L8.0 0.5A3.5 3.5 0 0 1 11.5 4.0L11.5 11.5L0.5 11.5L0.5 4.0A3.5 3.5 0 0 1 4.0 0.5Z\" fill=\"#ededed\" fill-opacity=\"0.715\" stroke=\"#000000\" stroke-opacity=\"0.09\" stroke-width=\"1.0\"/></svg>"
@@ -686,6 +709,7 @@ texture_margin_right = 5.0
 texture_margin_bottom = 5.0
 metadata/radii = [4, 4, 0, 0]
 metadata/bg_alpha = 0.715
+metadata/bg = Color(0.9300699, 0.9300699, 0.9300699, 0.715)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ru76m"]
 content_margin_left = 10.0
@@ -708,6 +732,7 @@ texture_margin_right = 7.0
 texture_margin_bottom = 7.0
 metadata/radii = [6.0, 6.0, 6.0, 6.0]
 metadata/bg_alpha = 0.7
+metadata/bg = Color(1, 1, 1, 0.7)
 
 [sub_resource type="DPITexture" id="DPITexture_ser6n"]
 _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1.0\" height=\"1.0\" viewBox=\"0 0 1.0 1.0\"></svg>"
@@ -1442,6 +1467,7 @@ texture_margin_right = 5.0
 texture_margin_bottom = 5.0
 metadata/radii = [4.0, 4.0, 4.0, 4.0]
 metadata/bg_alpha = 0.7
+metadata/bg = Color(1, 1, 1, 0.7)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_h51yq"]
 bg_color = Color(0.99215686, 0.99215686, 0.99215686, 1)
@@ -1544,6 +1570,7 @@ texture_margin_right = 7.0
 texture_margin_bottom = 7.0
 metadata/radii = [6.0, 6.0, 6.0, 6.0]
 metadata/bg_alpha = 0.7
+metadata/bg = Color(1, 1, 1, 0.7)
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_wht4h"]
 content_margin_left = 0.0
@@ -1572,6 +1599,7 @@ texture_margin_right = 9.0
 texture_margin_bottom = 9.0
 metadata/radii = [8.0, 8.0, 8.0, 8.0]
 metadata/bg_alpha = 1.0
+metadata/bg = Color(0.9764706, 0.9764706, 0.9764706, 1)
 
 [sub_resource type="DPITexture" id="DPITexture_2en7y"]
 _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14.0\" height=\"14.0\" viewBox=\"0 0 16.0 16.0\"><g fill=\"none\" stroke=\"#000000\" stroke-opacity=\"0.9\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3.5 8.5l3 3 6-7\"/></g></svg>"
@@ -1726,6 +1754,7 @@ texture_margin_right = 5.0
 texture_margin_bottom = 5.0
 metadata/radii = [4.0, 4.0, 4.0, 4.0]
 metadata/bg_alpha = 0.7
+metadata/bg = Color(1, 1, 1, 0.7)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ixt1o"]
 content_margin_left = 2.0
@@ -1883,6 +1912,7 @@ texture_margin_right = 7.0
 texture_margin_bottom = 7.0
 metadata/radii = [6.0, 6.0, 6.0, 6.0]
 metadata/bg_alpha = 0.7
+metadata/bg = Color(1, 1, 1, 0.7)
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_hv5rh"]
 content_margin_left = 12.0
@@ -2182,6 +2212,7 @@ expand_margin_right = 27.0
 expand_margin_bottom = 27.0
 metadata/radii = [8.0, 8.0, 8.0, 8.0]
 metadata/bg_alpha = 1.0
+metadata/bg = Color(0.9529412, 0.9529412, 0.9529412, 1)
 
 [sub_resource type="DPITexture" id="DPITexture_cwqfy"]
 _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"56.0\" height=\"56.0\" viewBox=\"0 0 56.0 56.0\"><mask id=\"m\"><rect width=\"56.0\" height=\"56.0\" fill=\"#fff\"/><path d=\"M26.0 18.0L30.0 18.0A8.0 8.0 0 0 1 38.0 26.0L38.0 30.0A8.0 8.0 0 0 1 30.0 38.0L26.0 38.0A8.0 8.0 0 0 1 18.0 30.0L18.0 26.0A8.0 8.0 0 0 1 26.0 18.0Z\" fill=\"#000\"/></mask><g mask=\"url(#m)\"><path d=\"M26.0 20.0L30.0 20.0A10.0 10.0 0 0 1 40.0 30.0L40.0 34.0A10.0 10.0 0 0 1 30.0 44.0L26.0 44.0A10.0 10.0 0 0 1 16.0 34.0L16.0 30.0A10.0 10.0 0 0 1 26.0 20.0Z\" fill=\"#000000\" fill-opacity=\"0.02\"/><path d=\"M26.0 18.0L30.0 18.0A12.0 12.0 0 0 1 42.0 30.0L42.0 34.0A12.0 12.0 0 0 1 30.0 46.0L26.0 46.0A12.0 12.0 0 0 1 14.0 34.0L14.0 30.0A12.0 12.0 0 0 1 26.0 18.0Z\" fill=\"#000000\" fill-opacity=\"0.02\"/><path d=\"M26.0 16.0L30.0 16.0A14.0 14.0 0 0 1 44.0 30.0L44.0 34.0A14.0 14.0 0 0 1 30.0 48.0L26.0 48.0A14.0 14.0 0 0 1 12.0 34.0L12.0 30.0A14.0 14.0 0 0 1 26.0 16.0Z\" fill=\"#000000\" fill-opacity=\"0.02\"/><path d=\"M26.0 14.0L30.0 14.0A16.0 16.0 0 0 1 46.0 30.0L46.0 34.0A16.0 16.0 0 0 1 30.0 50.0L26.0 50.0A16.0 16.0 0 0 1 10.0 34.0L10.0 30.0A16.0 16.0 0 0 1 26.0 14.0Z\" fill=\"#000000\" fill-opacity=\"0.02\"/><path d=\"M26.0 12.0L30.0 12.0A18.0 18.0 0 0 1 48.0 30.0L48.0 34.0A18.0 18.0 0 0 1 30.0 52.0L26.0 52.0A18.0 18.0 0 0 1 8.0 34.0L8.0 30.0A18.0 18.0 0 0 1 26.0 12.0Z\" fill=\"#000000\" fill-opacity=\"0.02\"/><path d=\"M26.0 10.0L30.0 10.0A20.0 20.0 0 0 1 50.0 30.0L50.0 34.0A20.0 20.0 0 0 1 30.0 54.0L26.0 54.0A20.0 20.0 0 0 1 6.0 34.0L6.0 30.0A20.0 20.0 0 0 1 26.0 10.0Z\" fill=\"#000000\" fill-opacity=\"0.02\"/><path d=\"M26.0 8.0L30.0 8.0A22.0 22.0 0 0 1 52.0 30.0L52.0 34.0A22.0 22.0 0 0 1 30.0 56.0L26.0 56.0A22.0 22.0 0 0 1 4.0 34.0L4.0 30.0A22.0 22.0 0 0 1 26.0 8.0Z\" fill=\"#000000\" fill-opacity=\"0.02\"/></g><path d=\"M26.0 18.5L30.0 18.5A7.5 7.5 0 0 1 37.5 26.0L37.5 30.0A7.5 7.5 0 0 1 30.0 37.5L26.0 37.5A7.5 7.5 0 0 1 18.5 30.0L18.5 26.0A7.5 7.5 0 0 1 26.0 18.5Z\" fill=\"#f3f3f3\" fill-opacity=\"1.0\" stroke=\"#000000\" stroke-opacity=\"0.2\" stroke-width=\"1.0\"/></svg>"
@@ -2202,6 +2233,7 @@ expand_margin_right = 19.0
 expand_margin_bottom = 19.0
 metadata/radii = [8.0, 8.0, 8.0, 8.0]
 metadata/bg_alpha = 1.0
+metadata/bg = Color(0.9529412, 0.9529412, 0.9529412, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rg5rs"]
 bg_color = Color(0.9529412, 0.9529412, 0.9529412, 1)
@@ -2235,6 +2267,7 @@ expand_margin_right = 62.0
 expand_margin_bottom = 62.0
 metadata/radii = [8.0, 8.0, 8.0, 8.0]
 metadata/bg_alpha = 0.97
+metadata/bg = Color(0.953, 0.953, 0.953, 0.97)
 
 [sub_resource type="DPITexture" id="DPITexture_ak6a7"]
 _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"144.0\" height=\"144.0\" viewBox=\"0 0 144.0 144.0\"><mask id=\"m\"><rect width=\"144.0\" height=\"144.0\" fill=\"#fff\"/><path d=\"M70.0 62.0L74.0 62.0A8.0 8.0 0 0 1 82.0 70.0L82.0 74.0A8.0 8.0 0 0 1 74.0 82.0L70.0 82.0A8.0 8.0 0 0 1 62.0 74.0L62.0 70.0A8.0 8.0 0 0 1 70.0 62.0Z\" fill=\"#000\"/></mask><g mask=\"url(#m)\"><path d=\"M70.0 77.25L74.0 77.25A10.75 10.75 0 0 1 84.75 88.0L84.75 92.0A10.75 10.75 0 0 1 74.0 102.75L70.0 102.75A10.75 10.75 0 0 1 59.25 92.0L59.25 88.0A10.75 10.75 0 0 1 70.0 77.25Z\" fill=\"#000000\" fill-opacity=\"0.019\"/><path d=\"M70.0 74.5L74.0 74.5A13.5 13.5 0 0 1 87.5 88.0L87.5 92.0A13.5 13.5 0 0 1 74.0 105.5L70.0 105.5A13.5 13.5 0 0 1 56.5 92.0L56.5 88.0A13.5 13.5 0 0 1 70.0 74.5Z\" fill=\"#000000\" fill-opacity=\"0.019\"/><path d=\"M70.0 71.75L74.0 71.75A16.25 16.25 0 0 1 90.25 88.0L90.25 92.0A16.25 16.25 0 0 1 74.0 108.25L70.0 108.25A16.25 16.25 0 0 1 53.75 92.0L53.75 88.0A16.25 16.25 0 0 1 70.0 71.75Z\" fill=\"#000000\" fill-opacity=\"0.019\"/><path d=\"M70.0 69.0L74.0 69.0A19.0 19.0 0 0 1 93.0 88.0L93.0 92.0A19.0 19.0 0 0 1 74.0 111.0L70.0 111.0A19.0 19.0 0 0 1 51.0 92.0L51.0 88.0A19.0 19.0 0 0 1 70.0 69.0Z\" fill=\"#000000\" fill-opacity=\"0.019\"/><path d=\"M70.0 66.25L74.0 66.25A21.75 21.75 0 0 1 95.75 88.0L95.75 92.0A21.75 21.75 0 0 1 74.0 113.75L70.0 113.75A21.75 21.75 0 0 1 48.25 92.0L48.25 88.0A21.75 21.75 0 0 1 70.0 66.25Z\" fill=\"#000000\" fill-opacity=\"0.019\"/><path d=\"M70.0 63.5L74.0 63.5A24.5 24.5 0 0 1 98.5 88.0L98.5 92.0A24.5 24.5 0 0 1 74.0 116.5L70.0 116.5A24.5 24.5 0 0 1 45.5 92.0L45.5 88.0A24.5 24.5 0 0 1 70.0 63.5Z\" fill=\"#000000\" fill-opacity=\"0.019\"/><path d=\"M70.0 60.75L74.0 60.75A27.25 27.25 0 0 1 101.25 88.0L101.25 92.0A27.25 27.25 0 0 1 74.0 119.25L70.0 119.25A27.25 27.25 0 0 1 42.75 92.0L42.75 88.0A27.25 27.25 0 0 1 70.0 60.75Z\" fill=\"#000000\" fill-opacity=\"0.019\"/><path d=\"M70.0 58.0L74.0 58.0A30.0 30.0 0 0 1 104.0 88.0L104.0 92.0A30.0 30.0 0 0 1 74.0 122.0L70.0 122.0A30.0 30.0 0 0 1 40.0 92.0L40.0 88.0A30.0 30.0 0 0 1 70.0 58.0Z\" fill=\"#000000\" fill-opacity=\"0.019\"/><path d=\"M70.0 55.25L74.0 55.25A32.75 32.75 0 0 1 106.75 88.0L106.75 92.0A32.75 32.75 0 0 1 74.0 124.75L70.0 124.75A32.75 32.75 0 0 1 37.25 92.0L37.25 88.0A32.75 32.75 0 0 1 70.0 55.25Z\" fill=\"#000000\" fill-opacity=\"0.019\"/><path d=\"M70.0 52.5L74.0 52.5A35.5 35.5 0 0 1 109.5 88.0L109.5 92.0A35.5 35.5 0 0 1 74.0 127.5L70.0 127.5A35.5 35.5 0 0 1 34.5 92.0L34.5 88.0A35.5 35.5 0 0 1 70.0 52.5Z\" fill=\"#000000\" fill-opacity=\"0.019\"/><path d=\"M70.0 49.75L74.0 49.75A38.25 38.25 0 0 1 112.25 88.0L112.25 92.0A38.25 38.25 0 0 1 74.0 130.25L70.0 130.25A38.25 38.25 0 0 1 31.75 92.0L31.75 88.0A38.25 38.25 0 0 1 70.0 49.75Z\" fill=\"#000000\" fill-opacity=\"0.019\"/><path d=\"M70.0 47.0L74.0 47.0A41.0 41.0 0 0 1 115.0 88.0L115.0 92.0A41.0 41.0 0 0 1 74.0 133.0L70.0 133.0A41.0 41.0 0 0 1 29.0 92.0L29.0 88.0A41.0 41.0 0 0 1 70.0 47.0Z\" fill=\"#000000\" fill-opacity=\"0.019\"/><path d=\"M70.0 44.25L74.0 44.25A43.75 43.75 0 0 1 117.75 88.0L117.75 92.0A43.75 43.75 0 0 1 74.0 135.75L70.0 135.75A43.75 43.75 0 0 1 26.25 92.0L26.25 88.0A43.75 43.75 0 0 1 70.0 44.25Z\" fill=\"#000000\" fill-opacity=\"0.019\"/><path d=\"M70.0 41.5L74.0 41.5A46.5 46.5 0 0 1 120.5 88.0L120.5 92.0A46.5 46.5 0 0 1 74.0 138.5L70.0 138.5A46.5 46.5 0 0 1 23.5 92.0L23.5 88.0A46.5 46.5 0 0 1 70.0 41.5Z\" fill=\"#000000\" fill-opacity=\"0.019\"/><path d=\"M70.0 38.75L74.0 38.75A49.25 49.25 0 0 1 123.25 88.0L123.25 92.0A49.25 49.25 0 0 1 74.0 141.25L70.0 141.25A49.25 49.25 0 0 1 20.75 92.0L20.75 88.0A49.25 49.25 0 0 1 70.0 38.75Z\" fill=\"#000000\" fill-opacity=\"0.019\"/><path d=\"M70.0 36.0L74.0 36.0A52.0 52.0 0 0 1 126.0 88.0L126.0 92.0A52.0 52.0 0 0 1 74.0 144.0L70.0 144.0A52.0 52.0 0 0 1 18.0 92.0L18.0 88.0A52.0 52.0 0 0 1 70.0 36.0Z\" fill=\"#000000\" fill-opacity=\"0.019\"/></g><path d=\"M70.0 62.5L74.0 62.5A7.5 7.5 0 0 1 81.5 70.0L81.5 74.0A7.5 7.5 0 0 1 74.0 81.5L70.0 81.5A7.5 7.5 0 0 1 62.5 74.0L62.5 70.0A7.5 7.5 0 0 1 70.0 62.5Z\" fill=\"#f3f3f3\" fill-opacity=\"1.0\" stroke=\"#000000\" stroke-opacity=\"0.2\" stroke-width=\"1.0\"/></svg>"
@@ -2255,6 +2288,7 @@ expand_margin_right = 62.0
 expand_margin_bottom = 62.0
 metadata/radii = [8.0, 8.0, 8.0, 8.0]
 metadata/bg_alpha = 1.0
+metadata/bg = Color(0.9529412, 0.9529412, 0.9529412, 1)
 
 [sub_resource type="SystemFont" id="SystemFont_gierq"]
 font_names = PackedStringArray("Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", "sans-serif")
@@ -2754,7 +2788,7 @@ ItemList/colors/font_hovered_selected_color = Color(0, 0, 0, 0.9)
 ItemList/colors/font_selected_color = Color(0, 0, 0, 0.9)
 ItemList/colors/guide_color = Color(0, 0, 0, 0)
 ItemList/colors/scroll_hint_color = Color(0, 0, 0, 0)
-ItemList/constants/h_separation = 6
+ItemList/constants/h_separation = 18
 ItemList/constants/icon_margin = 6
 ItemList/constants/line_separation = 3
 ItemList/constants/v_separation = 8
@@ -2812,6 +2846,7 @@ OptionButton/icons/arrow = SubResource("DPITexture_38gvs")
 Panel/styles/panel = SubResource("StyleBoxTexture_xhxya")
 PanelContainer/styles/panel = SubResource("StyleBoxTexture_xhxya")
 PlainList/base_type = &"ItemList"
+PlainList/constants/h_separation = 6
 PlainList/styles/panel = SubResource("StyleBoxEmpty_wht4h")
 PlainTree/base_type = &"Tree"
 PlainTree/constants/v_separation = 7

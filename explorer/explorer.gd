@@ -11,7 +11,7 @@ const UI := preload("res://showcase/ui.gd")
 const FS := preload("res://explorer/fs.gd")
 const Job := preload("res://explorer/job.gd")
 const Thumbs := preload("res://explorer/thumbs.gd")
-const Chrome := preload("res://explorer/window_chrome.gd")
+const Chrome := preload("res://native/window_chrome.gd")
 const TabStrip := preload("res://explorer/tab_strip.gd")
 const Properties := preload("res://explorer/properties.gd")
 const SysClip := preload("res://explorer/sys_clipboard.gd")
@@ -76,6 +76,9 @@ static var _undo_stack: Array = []
 var _start_tabs: Array = []
 var _own_frame := true
 var _closed := false
+## Opened by another app in this project (the showcase): closing the last
+## window leaves that app running, and its settings are not saved.
+var _hosted := false
 var _undoing := false
 ## Sidebar folders left open, by path.
 var _expanded := {}
@@ -141,11 +144,13 @@ func _ready() -> void:
 			var kv := a.substr(2).split("=", true, 1)
 			args[kv[0]] = kv[1] if kv.size() > 1 else ""
 	_use_prefs = _use_prefs and not args.has("no-prefs") and not args.has("shot")
-	# Follow the system by default: its platform and its light or dark mode.
-	_win = FS.is_windows()
-	var dark := DisplayServer.is_dark_mode_supported() and DisplayServer.is_dark_mode()
-	_theme_id = ("fluent_" if _win else "macos27_") + ("dark" if dark else "light")
-	_load_prefs()
+	if first:
+		# Follow the system by default: its platform and its light or dark
+		# mode. Later windows are given the settings of the one they came from.
+		_win = FS.is_windows()
+		var dark := DisplayServer.is_dark_mode_supported() and DisplayServer.is_dark_mode()
+		_theme_id = ("fluent_" if _win else "macos27_") + ("dark" if dark else "light")
+		_load_prefs()
 	if args.has("theme"):
 		_theme_id = args.theme
 	if args.has("os"):
@@ -866,7 +871,7 @@ func _close_window() -> void:
 		return
 	var window := get_window()
 	var others := get_tree().get_nodes_in_group(GROUP).filter(func(e: Node) -> bool: return e != self)
-	if others.is_empty():
+	if others.is_empty() and not _hosted:
 		_closed = true
 		remove_from_group(GROUP)
 		get_tree().quit()
@@ -930,6 +935,7 @@ func _open_window(state: Dictionary, at: Vector2i) -> Node:
 	var explorer: Node = load("res://explorer/explorer.tscn").instantiate()
 	explorer._start_tabs = [state.duplicate(true)]
 	explorer._use_prefs = _use_prefs
+	explorer._hosted = _hosted
 	explorer._use_system_clipboard = _use_system_clipboard
 	explorer._own_frame = _chrome != null
 	explorer._expanded = _expanded.duplicate()
@@ -941,6 +947,42 @@ func _open_window(state: Dictionary, at: Vector2i) -> Node:
 	# Added once the window exists, so that the frame can take hold of it.
 	window.add_child(explorer)
 	return explorer
+
+
+## Opens an explorer window from another app in this project, in a theme and
+## layout of its choosing. `host` is any node in the tree.
+static func open_hosted(host: Node, theme_id: String, windows_layout: bool, at: Vector2i, size_: Vector2i) -> Node:
+	var framed: bool = Chrome.wanted()
+	var window := Window.new()
+	# A real window of its own; this can only be set while it is hidden.
+	window.visible = false
+	window.force_native = true
+	window.gui_embed_subwindows = true
+	window.title = FS.title(FS.home())
+	window.size = size_
+	window.position = at
+	window.borderless = framed
+	var explorer: Node = load("res://explorer/explorer.tscn").instantiate()
+	explorer._start_tabs = [{"path": FS.home(), "history": [FS.home()], "index": 0}]
+	explorer._hosted = true
+	explorer._use_prefs = false
+	explorer._own_frame = framed
+	explorer._theme_id = theme_id
+	explorer._win = windows_layout
+	host.get_tree().root.add_child(window)
+	window.show()
+	# Added once the window exists, so that the frame can take hold of it.
+	window.add_child(explorer)
+	return explorer
+
+
+## Shows every open window in another theme and layout.
+static func restyle(host: Node, theme_id: String, windows_layout: bool) -> void:
+	for explorer in host.get_tree().get_nodes_in_group(GROUP):
+		if explorer._theme_id != theme_id or explorer._win != windows_layout:
+			explorer._theme_id = theme_id
+			explorer._win = windows_layout
+			explorer._build.call_deferred()
 
 
 ## Puts this window's corner at a point on the screen.

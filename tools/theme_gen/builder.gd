@@ -553,6 +553,10 @@ func _lists() -> void:
 	# Tree adds v_separation above and below a row, ItemList only between rows.
 	k.cn("Tree", "v_separation", S.row_pad)
 	k.cn("ItemList", "v_separation", S.row_pad + 2)
+	if S.style == "fluent":
+		# Half of this is the gap before a row's contents: enough to clear the
+		# accent pill at the row's left edge.
+		k.cn("ItemList", "h_separation", 18)
 	k.st("Tree", "hovered_dimmed", k.flat(Color(S.row_hover, S.row_hover.a * 0.5), S.r_row))
 	k.co("Tree", "font_hovered_dimmed_color", S.text)
 	k.st("Tree", "button_hover", k.flat(ink(0.08), 4))
@@ -618,6 +622,8 @@ func _lists() -> void:
 	k.st("FileTree", "hovered", k.flat(S.row_hover, 0))
 	k.variation("PlainList", "ItemList")
 	k.st("PlainList", "panel", k.empty({"m": 0}))
+	# A grid of icons, not rows: keep the plain gap between its columns.
+	k.cn("PlainList", "h_separation", 6)
 
 
 # --- Tabs -------------------------------------------------------------------

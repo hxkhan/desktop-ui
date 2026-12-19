@@ -74,8 +74,8 @@ Without a backdrop the translucent sidebar simply shows the window fill.
 
 ## Showcase
 
-Run the project to browse the themes. The bar at the top has two independent
-selectors, plus the demo screen tabs:
+Run the project to browse the themes. There are two independent selectors,
+plus the demo screens:
 
 - **Theme**: which `.tres` styles the controls.
 - **OS style**: macOS or Windows window chrome and layouts. Settings becomes
@@ -85,6 +85,28 @@ selectors, plus the demo screen tabs:
 Any theme can be combined with either OS style. The demo screens are: **Controls** (every control), **Settings**, **Files**,
 **Dialogs** (menus, alerts, real embedded windows, file and colour pickers) and
 **States** (normal / hover / pressed / disabled / focus side by side).
+
+On Windows the showcase is two windows. A small control panel, in the system
+title bar and the Windows theme that matches the system's light or dark mode,
+holds the selectors. It drives the showcase window, whose frame is the demo
+itself: the theme's window with a real title bar and real buttons where the
+OS style puts them, which resizes, maximises and snaps like any other window
+(`showcase/stage.gd`, using the frame in `native/window_chrome.gd`). A
+wallpaper fills that window behind everything so that glass has something to
+blur; it shows only through translucent panels. Closing either window ends
+the app.
+
+The Files screen is a mock with fixed contents. The panel's **Open File
+Explorer** button opens the real one (below) in a window of its own, in the
+theme and OS style chosen in the panel, and it follows the panel when they
+change. Opened this way it does not save its settings, and closing it leaves
+the showcase running.
+
+The window frame is not part of the themes: a project that uses a `.tres`
+gets no title bar from it, and Windows draws this window's corners and
+shadow, not the theme. Elsewhere, for captures, and with `--single-window`,
+the showcase is one window with the selectors floating over the wallpaper
+above a mock window.
 
 Screenshots can be captured from the command line:
 

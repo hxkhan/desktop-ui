@@ -211,6 +211,7 @@ func _vector_box(bg: Color, radius: int, o: Dictionary) -> StyleBoxTexture:
 	# Read by GlassBackdrop, which cannot get radii from a texture.
 	sb.set_meta("radii", radii)
 	sb.set_meta("bg_alpha", bg.a)
+	sb.set_meta("bg", bg)
 	return sb
 
 
