@@ -1,7 +1,7 @@
 [gd_resource type="Theme" format=3]
 
-[ext_resource type="FontFile" path="res://SF-PRO-DISPLAY-MEDIUM.OTF" id="1_ftas6"]
-[ext_resource type="FontFile" path="res://SF-PRO-DISPLAY-REGULAR.OTF" id="2_pkjc8"]
+[ext_resource type="FontFile" path="res://fonts/Inter-Medium.ttf" id="1_ftas6"]
+[ext_resource type="FontFile" path="res://fonts/Inter-Regular.ttf" id="2_pkjc8"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_wgukv"]
 content_margin_left = 18.0

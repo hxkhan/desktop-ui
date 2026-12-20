@@ -25,7 +25,8 @@ control and comes in a light and a dark variant.
 ## Using a theme
 
 Copy a `.tres` from `themes/` into your project (the macOS and Cupertino themes
-also need the two SF Pro font files; Windows 11 uses the system font)
+also need the two Inter font files in `fonts/`, at the same path; Windows 11
+uses the system font)
 and assign it to a `Control`'s `theme` property (or set it as the project theme
 under *Project Settings > GUI > Theme > Custom*). Icons are embedded in the
 theme as SVG, so they stay sharp at any scale.
@@ -50,6 +51,14 @@ Notes:
 - Embedded windows have rounded bottom corners. Set `transparent = true` on a
   `Window` / dialog so its corners are not filled, and give a plain `Window` a
   `WindowBody` panel as background.
+
+### Fonts
+
+The macOS and Cupertino themes are set in [Inter](https://rsms.me/inter/),
+which is bundled in `fonts/` under the SIL Open Font License (`fonts/OFL.txt`).
+Apple's own San Francisco is not included: its licence doesn't allow it to be
+redistributed or embedded. To use another font, change `FONT_REGULAR` and
+`FONT_MEDIUM` in `tools/theme_gen/specs.gd` and rebuild the themes.
 
 ## Known limits
 

@@ -2,8 +2,8 @@ extends RefCounted
 ## Design tokens for each generated theme. Edit values here, then run
 ## tools/build_themes.gd to regenerate the .tres files in res://themes.
 
-const FONT_REGULAR := "res://SF-PRO-DISPLAY-REGULAR.OTF"
-const FONT_MEDIUM := "res://SF-PRO-DISPLAY-MEDIUM.OTF"
+const FONT_REGULAR := "res://fonts/Inter-Regular.ttf"
+const FONT_MEDIUM := "res://fonts/Inter-Medium.ttf"
 
 
 static func all() -> Array:
