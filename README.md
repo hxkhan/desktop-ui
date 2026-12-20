@@ -3,6 +3,8 @@
 A showcase of desktop themes for Godot 4. Each theme styles every built-in
 control and comes in a light and a dark variant.
 
+**[Try it in your browser](https://hxkhan.github.io/desktop-ui/)**
+
 | Theme | Files | Look |
 | --- | --- | --- |
 | **macOS 27** | `themes/macos27_light.tres`, `themes/macos27_dark.tres` | macOS 27 "Golden Gate": capsule controls, glass toolbar buttons, edge-to-edge sidebar, 13px type |
@@ -74,8 +76,10 @@ Without a backdrop the translucent sidebar simply shows the window fill.
 
 ## Showcase
 
-Run the project to browse the themes. There are two independent selectors,
-plus the demo screens:
+Run the project to browse the themes. It starts on the theme for the system
+it runs on, in its light or dark mode: Windows 11 on Windows, macOS 27
+elsewhere (`--theme=<id>` picks another). There are two independent
+selectors, plus the demo screens:
 
 - **Theme**: which `.tres` styles the controls.
 - **OS style**: macOS or Windows window chrome and layouts. Settings becomes
@@ -119,6 +123,37 @@ godot --path . -- --theme=macos27_dark --os=win --screen=files --shot=<file.png>
 Add `--hover=x,y` (and `--click`) to move the pointer over a control first,
 `--scale=1.5` for a high-DPI capture, or `--size=900x600` for another window
 size.
+
+### Web version
+
+A browser gives the showcase one canvas, so the web build uses a scene of its
+own, `showcase/web.tscn`: the control panel sits to the left of a mock of the
+theme's window, both over the wallpaper. It scales to the screen's pixel
+density, and scales down to fit pages smaller than about 1180 by 680. It is
+the main scene of web exports only (`run/main_scene.web` in `project.godot`);
+to try it on the desktop:
+
+```
+godot --path . res://showcase/web.tscn
+```
+
+The file explorer is left out of the web build, as it needs a real file
+system. The Windows 11 themes ask for the system's Segoe UI, which a browser
+can't supply, so on the web they fall back to Godot's built-in font.
+
+To export it yourself, with Godot's web export templates installed:
+
+```
+godot --headless --path . --export-release "Web" build/web/index.html
+```
+
+Serve `build/web` from a local web server to try it; opening `index.html`
+from disk won't work. The export uses the single-threaded build, so it needs
+no special server headers.
+
+`.github/workflows/pages.yml` does this on every push to `main` and publishes
+the result with GitHub Pages. It needs one setting on GitHub, once: under
+Settings, Pages, set the source to "GitHub Actions".
 
 ## File explorer
 

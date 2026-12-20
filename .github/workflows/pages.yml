@@ -1,0 +1,68 @@
+# Exports the showcase for the web and publishes it with GitHub Pages.
+#
+# One-time setup on GitHub: Settings > Pages > Build and deployment >
+# Source: "GitHub Actions". After that, every push to main republishes.
+name: Publish web showcase
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: 4.8-stable
+  # The folder name Godot looks for its export templates under.
+  TEMPLATES_DIR: 4.8.stable
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download Godot and its export templates
+        run: |
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}"
+          curl -fsSL -o godot.zip "${base}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          curl -fsSL -o templates.tpz "${base}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          unzip -q godot.zip -d "$RUNNER_TEMP/godot"
+          mkdir -p "$HOME/.local/share/godot/export_templates/${TEMPLATES_DIR}"
+          unzip -q -j templates.tpz 'templates/web_*' 'templates/version.txt' \
+            -d "$HOME/.local/share/godot/export_templates/${TEMPLATES_DIR}"
+          rm godot.zip templates.tpz
+          echo "GODOT=$RUNNER_TEMP/godot/Godot_v${GODOT_VERSION}_linux.x86_64" >> "$GITHUB_ENV"
+
+      - name: Import the project
+        # Reports an error for the Windows-only window frame extension, which
+        # has no Linux build and is not part of the web export.
+        run: '"$GODOT" --headless --path . --import || true'
+
+      - name: Export for the web
+        run: |
+          mkdir -p build/web
+          "$GODOT" --headless --path . --export-release "Web" build/web/index.html
+          test -s build/web/index.wasm
+          test -s build/web/index.pck
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

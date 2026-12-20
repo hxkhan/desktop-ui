@@ -21,8 +21,6 @@ const UI := preload("res://showcase/ui.gd")
 const Stage := preload("res://showcase/stage.gd")
 const Explorer := preload("res://explorer/explorer.gd")
 const Frame := preload("res://native/window_chrome.gd")
-const TrafficLights := preload("res://showcase/traffic_lights.gd")
-const CaptionButtons := preload("res://showcase/caption_buttons.gd")
 const THEMES := Stage.THEMES
 const SCREENS := Stage.SCREENS
 const PANEL_SIZE := Vector2i(300, 414)
@@ -58,6 +56,10 @@ func _ready() -> void:
 		get_window().size = Vector2i(int(int(wh[0]) * f), int(int(wh[1]) * f))
 	if args.has("theme"):
 		_theme_index = maxi(0, _index_of(THEMES, args.theme))
+	elif not args.has("shot") and not args.has("shot-all"):
+		# Start on the system's own look. Captures keep a fixed default, so
+		# that they come out the same on every machine.
+		_theme_index = Stage.system_theme()
 	_win = THEMES[_theme_index].get("win", false)
 	if args.has("os"):
 		_win = args.os == "win"
@@ -129,36 +131,7 @@ func _rebuild() -> void:
 	var bar := UI.glass(theme, "GlassBar", UI.margin(UI.hbox([themes, styles, tabs], 8), 6, 4, 6, 4), 3.0)
 	bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 
-	# Mock window.
-	var win := _win
-	var ctx := {"theme": theme, "popup": _popup, "win": win, "inset": 0 if win else 38}
-	var screen: Control = SCREENS[_screen_index].script.build(ctx)
-	var window: PanelContainer
-	if win:
-		# Windows: a title bar row with caption buttons above the content.
-		# A screen may supply its own title bar content, such as a tab strip.
-		var title: HBoxContainer
-		if ctx.has("title"):
-			title = UI.hbox([ctx.title, UI.spacer(), CaptionButtons.new()], 8)
-		else:
-			title = UI.hbox([
-				UI.spacer(Vector2(14, 0)),
-				UI.icon_rect(UI.tile("grid", theme.get_color("font_color", "LinkButton"), 16)),
-				UI.center_v(UI.label(SCREENS[_screen_index].name, "CaptionLabel")),
-				UI.spacer(),
-				CaptionButtons.new(),
-			], 8)
-		screen.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		window = UI.glass(theme, "WindowFrame", UI.vbox([title, screen], 0), 6.0, 1.1)
-	else:
-		window = UI.glass(theme, "WindowFrame", screen, 6.0, 1.1)
-		var lights := TrafficLights.new()
-		window.add_child(lights)
-		window.sort_children.connect(func() -> void:
-			lights.position = Vector2(19, 19)
-			lights.size = lights.custom_minimum_size)
-	window.size_flags_vertical = Control.SIZE_EXPAND_FILL
-
+	var window := Stage.make_mock_window(theme, _screen_index, _win, _popup)
 	var root := UI.margin(UI.vbox([bar, window], 16), 36, 18, 36, 40)
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(root)
@@ -199,34 +172,12 @@ func _open_stage() -> void:
 
 ## The selectors, laid out as a small settings window.
 func _build_panel() -> void:
-	var dark := DisplayServer.is_dark_mode_supported() and DisplayServer.is_dark_mode()
-	theme = load("res://themes/fluent_%s.tres" % ("dark" if dark else "light"))
-	var themes := OptionButton.new()
-	for t in THEMES:
-		themes.add_item(t.name)
-	themes.selected = _theme_index
-	themes.item_selected.connect(func(i: int) -> void:
-		_theme_index = i
-		_apply())
-	var styles := OptionButton.new()
-	styles.add_item("macOS layout")
-	styles.add_item("Windows layout")
-	styles.selected = 1 if _win else 0
-	styles.tooltip_text = "Window chrome and demo layouts"
-	styles.item_selected.connect(func(i: int) -> void:
-		_win = i == 1
-		_apply())
-	var screens := ItemList.new()
-	screens.auto_height = true
-	screens.focus_mode = Control.FOCUS_NONE
-	# Icons also keep the names clear of the theme's selection marker, which
-	# sits at the left edge of the row.
-	var glyphs := {"controls": "sliders", "settings": "gear", "files": "folder", "dialogs": "info", "states": "eye"}
-	for sc in SCREENS:
-		screens.add_item(sc.name, UI.icon(theme, glyphs.get(sc.id, "grid"), "Icons"))
-	screens.select(_screen_index)
-	screens.item_selected.connect(func(i: int) -> void:
-		_screen_index = i
+	theme = load("res://themes/fluent_%s.tres" % ("dark" if Stage.system_dark() else "light"))
+	var selectors := Stage.make_selectors(theme, _theme_index, _screen_index, _win, func(what: String, i: int) -> void:
+		match what:
+			"theme": _theme_index = i
+			"win": _win = i == 1
+			"screen": _screen_index = i
 		_apply())
 	# The real file explorer, in the theme and layout chosen here. It works on
 	# real files, so it is a window of its own and not one of the screens.
@@ -235,15 +186,7 @@ func _build_panel() -> void:
 	explorer.icon = UI.icon(theme, "folder", "Icons")
 	explorer.tooltip_text = "The real file explorer, in this theme and OS style"
 	explorer.pressed.connect(_open_explorer)
-	var rows := UI.vbox([
-		UI.label("Theme", "CaptionLabel"), themes,
-		UI.spacer(Vector2(0, 4)),
-		UI.label("OS style", "CaptionLabel"), styles,
-		UI.spacer(Vector2(0, 4)),
-		UI.label("Screen", "CaptionLabel"), screens,
-		UI.spacer(Vector2(0, 8)),
-		explorer,
-	], 6)
+	var rows := UI.vbox([selectors, UI.spacer(Vector2(0, 8)), explorer], 6)
 	var root := UI.panel("WindowBackground", UI.margin(rows, 16, 14, 16, 16))
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(root)

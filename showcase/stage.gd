@@ -81,6 +81,93 @@ static func paint_wallpaper(rect: ColorRect, info: Dictionary) -> void:
 	mat.set_shader_parameter("flow", 0.0 if info.id.begins_with("cupertino") else 1.0)
 
 
+## The theme to start on: the one for the system this runs on (in a browser,
+## the visitor's system), in its light or dark mode. Windows gets Windows 11;
+## everything else gets macOS 27.
+static func system_theme() -> int:
+	var windows := OS.get_name() == "Windows" or OS.has_feature("web_windows")
+	var id := ("fluent_" if windows else "macos27_") + ("dark" if system_dark() else "light")
+	for i in THEMES.size():
+		if THEMES[i].id == id:
+			return i
+	return 0
+
+
+## Whether the system, or in a browser the page, asks for dark mode.
+static func system_dark() -> bool:
+	if OS.has_feature("web"):
+		# Godot doesn't report this in a browser; the page can.
+		return bool(JavaScriptBridge.eval("window.matchMedia('(prefers-color-scheme: dark)').matches", true))
+	return DisplayServer.is_dark_mode_supported() and DisplayServer.is_dark_mode()
+
+
+## The theme, OS style and screen selectors, as a column for a settings
+## panel in `panel_theme`. `changed` is called with "theme", "win" or "screen"
+## and the new index (for "win": 1 for the Windows layout, 0 for macOS).
+static func make_selectors(panel_theme: Theme, theme_: int, screen: int, windows_layout: bool, changed: Callable) -> VBoxContainer:
+	var themes := OptionButton.new()
+	for t in THEMES:
+		themes.add_item(t.name)
+	themes.selected = theme_
+	themes.item_selected.connect(func(i: int) -> void: changed.call("theme", i))
+	var styles := OptionButton.new()
+	styles.add_item("macOS layout")
+	styles.add_item("Windows layout")
+	styles.selected = 1 if windows_layout else 0
+	styles.tooltip_text = "Window chrome and demo layouts"
+	styles.item_selected.connect(func(i: int) -> void: changed.call("win", i))
+	var screens := ItemList.new()
+	screens.auto_height = true
+	screens.focus_mode = Control.FOCUS_NONE
+	# Icons also keep the names clear of the theme's selection marker, which
+	# sits at the left edge of the row.
+	var glyphs := {"controls": "sliders", "settings": "gear", "files": "folder", "dialogs": "info", "states": "eye"}
+	for sc in SCREENS:
+		screens.add_item(sc.name, UI.icon(panel_theme, glyphs.get(sc.id, "grid"), "Icons"))
+	screens.select(screen)
+	screens.item_selected.connect(func(i: int) -> void: changed.call("screen", i))
+	return UI.vbox([
+		UI.label("Theme", "CaptionLabel"), themes,
+		UI.spacer(Vector2(0, 4)),
+		UI.label("OS style", "CaptionLabel"), styles,
+		UI.spacer(Vector2(0, 4)),
+		UI.label("Screen", "CaptionLabel"), screens,
+	], 6)
+
+
+## A demo screen inside a mock of the theme's window, with stand-in window
+## buttons: for where the showcase has no window of its own to be the demo.
+static func make_mock_window(theme_: Theme, screen_index_: int, windows_layout: bool, popup: String = "") -> PanelContainer:
+	var ctx := {"theme": theme_, "popup": popup, "win": windows_layout, "inset": 0 if windows_layout else 38}
+	var screen: Control = SCREENS[screen_index_].script.build(ctx)
+	var window: PanelContainer
+	if windows_layout:
+		# Windows: a title bar row with caption buttons above the content.
+		# A screen may supply its own title bar content, such as a tab strip.
+		var title: HBoxContainer
+		if ctx.has("title"):
+			title = UI.hbox([ctx.title, UI.spacer(), CaptionButtons.new()], 8)
+		else:
+			title = UI.hbox([
+				UI.spacer(Vector2(14, 0)),
+				UI.icon_rect(UI.tile("grid", theme_.get_color("font_color", "LinkButton"), 16)),
+				UI.center_v(UI.label(SCREENS[screen_index_].name, "CaptionLabel")),
+				UI.spacer(),
+				CaptionButtons.new(),
+			], 8)
+		screen.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		window = UI.glass(theme_, "WindowFrame", UI.vbox([title, screen], 0), 6.0, 1.1)
+	else:
+		window = UI.glass(theme_, "WindowFrame", screen, 6.0, 1.1)
+		var lights := TrafficLights.new()
+		window.add_child(lights)
+		window.sort_children.connect(func() -> void:
+			lights.position = Vector2(19, 19)
+			lights.size = lights.custom_minimum_size)
+	window.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	return window
+
+
 func show_state(theme_: int, screen: int, windows_layout: bool) -> void:
 	theme_index = theme_
 	screen_index = screen
