@@ -19,6 +19,8 @@ run/main_scene="res://showcase/main.tscn"
 run/main_scene.web="res://showcase/web.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 config/icon="res://icon.svg"
+boot_splash/bg_color=Color(0.039, 0.078, 0.251, 1)
+boot_splash/show_image=false
 
 [display]
 

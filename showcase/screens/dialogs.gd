@@ -70,7 +70,7 @@ static func build(ctx: Dictionary) -> Control:
 		root.add_child(p)
 
 	var show_window := func() -> void:
-		var origin := Vector2i(root.get_screen_position()) + Vector2i(int(root.size.x / 2.0) - (430 if ctx.win else 135), int(root.size.y) - 228)
+		var origin := Vector2i(root.get_screen_position()) + Vector2i(int(root.size.x / 2.0) - (430 if ctx.win else 135), int(root.size.y) - 264)
 		window.position = origin
 		window.show()
 	var show_menu := func() -> void:

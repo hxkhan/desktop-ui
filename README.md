@@ -55,7 +55,7 @@ Notes:
 ### Fonts
 
 The macOS and Cupertino themes are set in [Inter](https://rsms.me/inter/),
-which is bundled in `fonts/` under the SIL Open Font License (`fonts/OFL.txt`).
+which is bundled in `fonts/` under the SIL Open Font License (`fonts/Inter-OFL.txt`).
 Apple's own San Francisco is not included: its licence doesn't allow it to be
 redistributed or embedded. To use another font, change `FONT_REGULAR` and
 `FONT_MEDIUM` in `tools/theme_gen/specs.gd` and rebuild the themes.
@@ -136,11 +136,12 @@ size.
 ### Web version
 
 A browser gives the showcase one canvas, so the web build uses a scene of its
-own, `showcase/web.tscn`: the control panel sits to the left of a mock of the
-theme's window, both over the wallpaper. It scales to the screen's pixel
-density, and scales down to fit pages smaller than about 1180 by 680. It is
-the main scene of web exports only (`run/main_scene.web` in `project.godot`);
-to try it on the desktop:
+own, `showcase/web.tscn`: the control panel sits beside a mock of the theme's
+window, both over the wallpaper. The panel is always its natural size. The
+window is too where there is room, up to 1280 by 800, and is scaled down to
+fit smaller pages. On a narrow page, such as a phone held upright, the panel
+becomes a compact bar above the window. It is the main scene of web exports
+only (`run/main_scene.web` in `project.godot`); to try it on the desktop:
 
 ```
 godot --path . res://showcase/web.tscn
@@ -148,7 +149,13 @@ godot --path . res://showcase/web.tscn
 
 The file explorer is left out of the web build, as it needs a real file
 system. The Windows 11 themes ask for the system's Segoe UI, which a browser
-can't supply, so on the web they fall back to Godot's built-in font.
+can't supply, so on the web they are set in
+[Selawik](https://github.com/microsoft/Selawik), Microsoft's open stand-in for
+it (`fonts/Selawik-*.ttf`, SIL Open Font License, `fonts/Selawik-OFL.txt`).
+
+The page it is served in is `web/shell.html`, which replaces Godot's default
+loading screen with one in the showcase's look: a small card with a progress
+bar over the wallpaper's colours, light or dark to match the visitor.
 
 To export it yourself, with Godot's web export templates installed:
 

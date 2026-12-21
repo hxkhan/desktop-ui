@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<meta name="description" content="Desktop themes for Godot 4: macOS 27, Windows 11 and Cupertino, in light and dark.">
+		<title>$GODOT_PROJECT_NAME</title>
+		<!--
+			The page the web export is served in (set as the Web preset's custom
+			HTML shell). It replaces Godot's default loading screen with one in
+			the showcase's own look: its wallpaper colours, a small glass card
+			and a slim progress bar, in light or dark to match the visitor.
+		-->
+		<style>
+:root {
+	--wall-a: #0b3fae;
+	--wall-b: #3f9bf0;
+	--wall-c: #d9ecff;
+	--wall-d: #06246e;
+	--card: rgba(255, 255, 255, 0.72);
+	--edge: rgba(255, 255, 255, 0.6);
+	--ink: #1d1d1f;
+	--ink-soft: rgba(29, 29, 31, 0.6);
+	--track: rgba(0, 0, 0, 0.1);
+	--accent: #0a84ff;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		--wall-a: #0a1440;
+		--wall-b: #23408f;
+		--wall-c: #6f7fd6;
+		--wall-d: #04071c;
+		--card: rgba(30, 32, 44, 0.66);
+		--edge: rgba(255, 255, 255, 0.12);
+		--ink: #f5f5f7;
+		--ink-soft: rgba(245, 245, 247, 0.6);
+		--track: rgba(255, 255, 255, 0.14);
+		--accent: #4cc2ff;
+	}
+}
+
+html, body, #canvas {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+body {
+	color: var(--ink);
+	background-color: var(--wall-d);
+	overflow: hidden;
+	touch-action: none;
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", Inter, Roboto, sans-serif;
+}
+
+#canvas {
+	display: block;
+}
+
+#canvas:focus {
+	outline: none;
+}
+
+#status {
+	position: fixed;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background:
+		radial-gradient(120% 90% at 85% 100%, var(--wall-c) 0%, transparent 42%),
+		radial-gradient(90% 120% at 100% 0%, var(--wall-d) 0%, transparent 55%),
+		linear-gradient(135deg, var(--wall-b) 0%, var(--wall-a) 55%, var(--wall-d) 100%);
+	transition: opacity 0.35s ease;
+}
+
+#status.done {
+	opacity: 0;
+	pointer-events: none;
+}
+
+#card {
+	width: min(300px, calc(100vw - 96px));
+	padding: 22px 24px 24px;
+	border-radius: 16px;
+	background: var(--card);
+	border: 1px solid var(--edge);
+	box-shadow: 0 18px 44px rgba(0, 0, 0, 0.28);
+	-webkit-backdrop-filter: blur(24px) saturate(1.3);
+	backdrop-filter: blur(24px) saturate(1.3);
+}
+
+#name {
+	margin: 0;
+	font-size: 17px;
+	font-weight: 600;
+	letter-spacing: -0.01em;
+}
+
+#tagline {
+	margin: 3px 0 18px;
+	font-size: 13px;
+	color: var(--ink-soft);
+}
+
+#bar {
+	height: 4px;
+	border-radius: 2px;
+	background: var(--track);
+	overflow: hidden;
+}
+
+#fill {
+	width: 0;
+	height: 100%;
+	border-radius: 2px;
+	background: var(--accent);
+	transition: width 0.2s ease;
+}
+
+/* Until the download reports its size, a short bar slides back and forth. */
+#bar.waiting #fill {
+	width: 30%;
+	animation: slide 1.1s ease-in-out infinite alternate;
+}
+
+@keyframes slide {
+	from { transform: translateX(-20%); }
+	to { transform: translateX(255%); }
+}
+
+#notice {
+	display: none;
+	margin: 14px 0 0;
+	font-size: 13px;
+	line-height: 1.45;
+	color: var(--ink-soft);
+}
+
+#status.failed #bar {
+	display: none;
+}
+
+#status.failed #notice {
+	display: block;
+}
+		</style>
+		$GODOT_HEAD_INCLUDE
+	</head>
+	<body>
+		<canvas id="canvas">
+			Your browser does not support the canvas tag.
+		</canvas>
+
+		<noscript>
+			This demo needs JavaScript.
+		</noscript>
+
+		<div id="status">
+			<div id="card">
+				<p id="name">Desktop UI</p>
+				<p id="tagline">Themes for Godot</p>
+				<div id="bar" class="waiting"><div id="fill"></div></div>
+				<p id="notice"></p>
+			</div>
+		</div>
+
+		<script src="$GODOT_URL"></script>
+		<script>
+const GODOT_CONFIG = $GODOT_CONFIG;
+const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const status = document.getElementById('status');
+	const bar = document.getElementById('bar');
+	const fill = document.getElementById('fill');
+	const notice = document.getElementById('notice');
+
+	function fail(err) {
+		console.error(err);
+		let text = 'Something went wrong while loading.';
+		if (err instanceof Error) {
+			text = err.message;
+		} else if (typeof err === 'string') {
+			text = err;
+		}
+		notice.textContent = '';
+		text.split('\n').forEach((line) => {
+			notice.appendChild(document.createTextNode(line));
+			notice.appendChild(document.createElement('br'));
+		});
+		status.classList.add('failed');
+	}
+
+	const missing = Engine.getMissingFeatures({
+		threads: GODOT_THREADS_ENABLED,
+	});
+	if (missing.length !== 0) {
+		fail('This browser is missing features the demo needs:\n' + missing.join('\n'));
+		return;
+	}
+
+	engine.startGame({
+		'onProgress': function (current, total) {
+			if (current > 0 && total > 0) {
+				bar.classList.remove('waiting');
+				fill.style.width = Math.min(100, (current / total) * 100) + '%';
+			}
+		},
+	}).then(() => {
+		fill.style.width = '100%';
+		status.classList.add('done');
+		setTimeout(() => status.remove(), 400);
+	}, fail);
+}());
+		</script>
+	</body>
+</html>
