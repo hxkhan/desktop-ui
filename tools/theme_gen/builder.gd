@@ -43,6 +43,7 @@ const GLYPHS := {
 	"scissors": '<circle cx="4" cy="4.5" r="1.75"/><circle cx="4" cy="11.5" r="1.75"/><path d="M5.5 5.5L13.5 12M5.5 10.5L13.5 4"/>',
 	"paste": '<rect x="3.5" y="3" width="9" height="11" rx="1.5"/><rect x="6" y="1.75" width="4" height="2.5" rx="0.75"/>',
 	"terminal": '<rect x="1.75" y="2.75" width="12.5" height="10.5" rx="1.5"/><path d="M4.5 6.5l2 1.75-2 1.75M8.5 10.5h3"/>',
+	"archive": '<path d="M2.5 3h11v3h-11zM3.5 6v7h9V6M6.5 8.5h3"/>',
 	"pin": '<path d="M6 2.5h4l-.5 4 2 2.5h-7l2-2.5zM8 9v4.5"/>',
 	"sidebar": '<rect x="2" y="3" width="12" height="10" rx="2"/><path d="M6 3v10"/>',
 	"share": '<path d="M8 10V2M5 4.5L8 2l3 2.5M5 7.5H3.5v6h9v-6H11"/>',

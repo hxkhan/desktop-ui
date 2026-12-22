@@ -18,6 +18,11 @@ const SysClip := preload("res://explorer/sys_clipboard.gd")
 const TabDrag := preload("res://explorer/tab_drag.gd")
 const GROUP := "explorers"  # every open explorer window
 const UNDO_LIMIT := 50
+## Names the files of a drag for the native helper; see native/window_frame.c.
+const DRAG_VARIABLE := "DESKTOP_UI_DRAG_FILES"
+const Bin := preload("res://explorer/bin.gd")
+## Jobs that make new things, and what undoing them is called.
+const MADE := {"copy": "Copy", "zip": "Compress", "unzip": "Extract"}
 const FOLDER_TINT := Color("e8a33d")
 
 const PREFS := "user://explorer.cfg"
@@ -33,7 +38,7 @@ enum M {
 	PIN, UNPIN, NEW_FOLDER, NEW_FILE, REFRESH, SELECT_ALL, HIDDEN, PREVIEW, VIEW_DETAILS, VIEW_ICONS,
 	RECURSIVE, NEW_TAB, CLOSE_TAB, LAYOUT_MAC, LAYOUT_WIN, PLACE_OPEN_TAB, PLACE_UNPIN,
 	TAB_CLOSE, TAB_CLOSE_OTHERS, TAB_CLOSE_RIGHT, TAB_DUPLICATE,
-	UNDO, PROPERTIES, PLACE_PIN, TAB_TO_WINDOW,
+	UNDO, PROPERTIES, PLACE_PIN, TAB_TO_WINDOW, REDO, EXTRACT, COMPRESS,
 	SORT_BASE = 100, THEME_BASE = 200,
 }
 
@@ -50,6 +55,8 @@ var _pinned: Array = []
 var _use_prefs := true
 ## Tests turn this off so that they leave the system clipboard alone.
 var _use_system_clipboard := true
+## Tests turn this off so that no real drag into other programs starts.
+var _use_native_drag := true
 ## The explorer's own title bar and window buttons; null with the system frame.
 var _chrome: Chrome
 
@@ -71,6 +78,14 @@ static var _clip_cut := false
 static var _sysclip: SysClip
 ## What can be undone, oldest first: {op, label, ...}.
 static var _undo_stack: Array = []
+## What was undone and can be done again, oldest first. Emptied by any new
+## action.
+static var _redo_stack: Array = []
+## Files being dragged out of the app through Windows, the window they left
+## from, and until when (in ticks) a drop of them counts as that drag.
+static var _dragged_out := PackedStringArray()
+static var _dragged_from := 0
+static var _dragged_until := 0
 ## Set by the window that opens this one: the tabs to start with, and whether
 ## to draw the window frame. Empty for the first window.
 var _start_tabs: Array = []
@@ -79,7 +94,10 @@ var _closed := false
 ## Opened by another app in this project (the showcase): closing the last
 ## window leaves that app running, and its settings are not saved.
 var _hosted := false
-var _undoing := false
+## The running job is an undo or a redo of this record: {mode, record}.
+var _replay := {}
+## The files of the drag under way in this window, while it can still leave.
+var _drag_files := PackedStringArray()
 ## Sidebar folders left open, by path.
 var _expanded := {}
 var _props: Properties
@@ -233,6 +251,8 @@ func _exit_tree() -> void:
 
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_DRAG_END:
+		_drag_files = PackedStringArray()
 	if what == NOTIFICATION_APPLICATION_FOCUS_IN and is_node_ready() and not _closed:
 		_check_for_changes()
 		# Something may have been copied in another program meanwhile.
@@ -1190,7 +1210,7 @@ func _on_middle_click(event: InputEvent, view: Control) -> void:
 # --- Navigation --------------------------------------------------------------
 
 func _go(path: String, record: bool = true) -> void:
-	if path != FS.COMPUTER and not DirAccess.dir_exists_absolute(path):
+	if not FS.is_virtual(path) and not DirAccess.dir_exists_absolute(path):
 		_error = "Can't find \"%s\"." % path
 		_update_status()
 		return
@@ -1236,7 +1256,7 @@ func _reload(select: Array = []) -> void:
 	var found: Variant = FS.list(_path, _show_hidden)
 	if found == null:
 		_entries = []
-		_error = "This folder can't be opened."
+		_error = "Can't reach \"%s\"." % FS.title(_path) if FS.is_server(_path) else "This folder can't be opened."
 	else:
 		_entries = found
 	_signature = _signature_of(_entries)
@@ -1249,7 +1269,7 @@ func _reload(select: Array = []) -> void:
 	_fill(select)
 	_search_id += 1
 	_searching = false
-	if _filter != "" and _recursive and _path != FS.COMPUTER:
+	if _filter != "" and _recursive and not FS.is_virtual(_path):
 		_start_search()
 
 	_back.disabled = _hist_index <= 0
@@ -1365,7 +1385,7 @@ func _signature_of(entries: Array) -> int:
 
 ## Picks up changes made by other programs.
 func _check_for_changes() -> void:
-	if _building or _path == FS.COMPUTER or _job != null or _rename_popup.visible or _context.visible or _entries.size() > 3000:
+	if _building or FS.is_virtual(_path) or _job != null or _rename_popup.visible or _context.visible or _entries.size() > 3000:
 		return
 	var found: Variant = FS.list(_path, _show_hidden)
 	if found != null and _signature_of(found) != _signature:
@@ -1763,7 +1783,7 @@ func _menu_item(glyph: String, text: String, id: int, enabled: bool = true) -> v
 func _popup_context(screen_pos: Vector2, on_item: bool) -> void:
 	_context.clear()
 	var sel := _selected_entries()
-	var real := _path != FS.COMPUTER
+	var real := not FS.is_virtual(_path)
 	var bin := "Recycle Bin" if _win else "Trash"
 	_context_dir = _path
 	if on_item and not sel.is_empty():
@@ -1785,8 +1805,12 @@ func _popup_context(screen_pos: Vector2, on_item: bool) -> void:
 		if real:
 			_context.add_separator()
 			_menu_item("pencil", "Rename", M.RENAME, one)
-			_menu_item("trash", "Move to " + bin, M.TRASH)
+			_menu_item("trash", "Move to " + bin, M.TRASH, Bin.available(_path))
 			_menu_item("close", "Delete permanently", M.DELETE)
+			_context.add_separator()
+			if _all_zips(sel):
+				_menu_item("archive", "Extract all", M.EXTRACT, not sel[0].has("rel"))
+			_menu_item("archive", "Compress to ZIP file", M.COMPRESS, not sel[0].has("rel"))
 		if one_dir:
 			_context.add_separator()
 			var pinned: bool = sel[0].path in _pinned
@@ -1800,6 +1824,9 @@ func _popup_context(screen_pos: Vector2, on_item: bool) -> void:
 	else:
 		if not _undo_stack.is_empty():
 			_menu_item("reload", "Undo " + _undo_stack.back().label, M.UNDO, _job == null)
+		if not _redo_stack.is_empty():
+			_menu_item("reload", "Redo " + _redo_stack.back().label, M.REDO, _job == null)
+		if not (_undo_stack.is_empty() and _redo_stack.is_empty()):
 			_context.add_separator()
 		_menu_item("new_folder", "New folder", M.NEW_FOLDER, real)
 		_menu_item("file", "New text document", M.NEW_FILE, real)
@@ -1852,6 +1879,9 @@ func _on_menu(id: int) -> void:
 				_pinned.append(_context_place)
 			_changed_setting()
 		M.UNDO: _undo()
+		M.REDO: _redo()
+		M.EXTRACT: _archive("unzip")
+		M.COMPRESS: _archive("zip")
 		M.PROPERTIES: _show_properties.call_deferred(_context_props)
 		M.NEW_FOLDER: _new_folder()
 		M.NEW_FILE: _new_file()
@@ -1912,6 +1942,12 @@ func _input(event: InputEvent) -> void:
 		_show_properties()
 		get_viewport().set_input_as_handled()
 		return
+	# A drag of files that leaves the window carries on in other programs.
+	var mm := event as InputEventMouseMotion
+	if mm and not _drag_files.is_empty() and get_viewport().gui_is_dragging():
+		if not get_viewport().get_visible_rect().grow(-2).has_point(mm.position) and _drag_out():
+			get_viewport().set_input_as_handled()
+		return
 	var mb := event as InputEventMouseButton
 	if mb and mb.pressed and mb.button_index == MOUSE_BUTTON_XBUTTON1:
 		_go_back()
@@ -1939,6 +1975,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		_ask_delete()
 	elif k.keycode == KEY_DELETE:
 		_ask_trash()
+	elif cmd and (k.keycode == KEY_Y or (k.shift_pressed and k.keycode == KEY_Z)):
+		_redo()
 	elif cmd and k.keycode == KEY_Z:
 		_undo()
 	elif k.keycode == KEY_ENTER or k.keycode == KEY_KP_ENTER:
@@ -1986,7 +2024,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func _drag_start(_pos: Vector2) -> Variant:
 	_apply_rows()
 	var sel := _selected_entries()
-	if sel.is_empty() or _path == FS.COMPUTER:
+	if sel.is_empty() or FS.is_virtual(_path):
 		return null
 	var paths := PackedStringArray()
 	for e in sel:
@@ -1995,7 +2033,53 @@ func _drag_start(_pos: Vector2) -> Variant:
 	var tip := UI.panel("GlassPanel", UI.margin(UI.label(caption), 8, 2, 8, 2))
 	tip.theme = theme
 	set_drag_preview(tip)
+	_drag_files = paths
 	return {"type": "files", "files": paths}
+
+
+## Whether a drag can carry on outside the app. Windows only, through the
+## native helper; elsewhere a drag stays inside the app's own windows.
+func _can_drag_out() -> bool:
+	if not FS.is_windows() or DisplayServer.get_name() == "headless":
+		return false
+	if not ClassDB.class_exists("NativeWindowFrame") and FileAccess.file_exists(Chrome.EXTENSION):
+		GDExtensionManager.load_extension(Chrome.EXTENSION)
+	return ClassDB.class_exists("NativeWindowFrame") and ClassDB.class_has_method("NativeWindowFrame", "drag_files")
+
+
+## The drag has left the window: hands it to Windows, which carries it to
+## whatever it is dropped on (the desktop, another folder window, an e-mail)
+## and returns when the button is let go. Returns false if it couldn't.
+func _drag_out() -> bool:
+	var files := _drag_files
+	_drag_files = PackedStringArray()
+	var named := PackedStringArray()
+	for f in files:
+		named.append(f.replace("/", "\\"))
+	var list := "|".join(named)
+	# The helper reads the names from the environment, which has a size limit.
+	if files.is_empty() or list.length() > 30000 or not _can_drag_out():
+		return false
+	get_viewport().gui_cancel_drag()
+	_dragged_out = files
+	_dragged_from = get_instance_id()
+	_dragged_until = Time.get_ticks_msec() + 3600000
+	OS.set_environment(DRAG_VARIABLE, list)
+	var hwnd := DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE, get_window().get_window_id())
+	if _use_native_drag:
+		ClassDB.class_call_static("NativeWindowFrame", "drag_files", hwnd, false)
+	OS.unset_environment(DRAG_VARIABLE)
+	# A drop on one of this app's own windows may only be reported next.
+	_dragged_until = Time.get_ticks_msec() + 1500
+	# Windows saw the button go up; Godot didn't.
+	var up := InputEventMouseButton.new()
+	up.button_index = MOUSE_BUTTON_LEFT
+	up.pressed = false
+	up.position = get_viewport().get_mouse_position()
+	Input.parse_input_event(up)
+	# The target may have moved the files away.
+	_refresh.call_deferred()
+	return true
 
 
 ## The folder a drop at `pos` on `target` would land in, or "".
@@ -2019,7 +2103,7 @@ func _can_drop(pos: Vector2, data: Variant, target: Control) -> bool:
 	if not (data is Dictionary) or data.get("type", "") != "files":
 		return false
 	var folder := _drop_folder(pos, target)
-	if folder == "" or folder == FS.COMPUTER:
+	if folder == "" or FS.is_virtual(folder):
 		return false
 	if target is Tree:
 		(target as Tree).drop_mode_flags = Tree.DROP_MODE_ON_ITEM
@@ -2038,13 +2122,22 @@ func _drop(pos: Vector2, data: Variant, target: Control) -> void:
 	_run_job("copy" if Input.is_key_pressed(KEY_CTRL) else "move", data.files, folder)
 
 
-## Files dragged in from another program are copied here.
+## Files dragged in from another program are copied here. Files dragged out
+## of this app and dropped on another of its windows are moved, as a drag
+## inside one window is, or copied with Ctrl held; dropped back on the window
+## they came from, nothing happens.
 func _on_os_drop(files: PackedStringArray) -> void:
-	if _path == FS.COMPUTER:
+	if FS.is_virtual(_path):
 		return
 	var clean := PackedStringArray()
 	for f in files:
 		clean.append(FS.clean(f))
+	if Time.get_ticks_msec() < _dragged_until and clean == _dragged_out:
+		_dragged_until = 0
+		if _dragged_from == get_instance_id() or FS.clean(clean[0].get_base_dir()) == _path:
+			return
+		_run_job("copy" if Input.is_key_pressed(KEY_CTRL) else "move", clean, _path)
+		return
 	_run_job("copy", clean, _path)
 
 
@@ -2068,12 +2161,12 @@ func _reveal() -> void:
 	var sel := _selected_entries()
 	if not sel.is_empty():
 		OS.shell_show_in_file_manager(sel[0].path)
-	elif _path != FS.COMPUTER:
+	elif not FS.is_virtual(_path):
 		OS.shell_show_in_file_manager(_path, true)
 
 
 func _open_terminal() -> void:
-	if _path == FS.COMPUTER:
+	if FS.is_virtual(_path):
 		return
 	if FS.is_windows():
 		OS.create_process("cmd.exe", ["/c", "start", "", "/D", _path.replace("/", "\\"), "powershell.exe"])
@@ -2095,7 +2188,7 @@ func _copy_path() -> void:
 
 func _copy(cut: bool = false) -> void:
 	var sel := _selected_entries()
-	if sel.is_empty() or _path == FS.COMPUTER:
+	if sel.is_empty() or FS.is_virtual(_path):
 		return
 	_clip = PackedStringArray()
 	for e in sel:
@@ -2118,7 +2211,7 @@ func _paste(into: String = "") -> void:
 	if _sysclip:
 		# Take in whatever another program has just put on the clipboard.
 		_sysclip.wait()
-	if _clip.is_empty() or dest == FS.COMPUTER:
+	if _clip.is_empty() or FS.is_virtual(dest):
 		return
 	var sources := PackedStringArray()
 	for p in _clip:
@@ -2151,7 +2244,7 @@ func _show_properties(paths: Array = []) -> void:
 	if paths.is_empty():
 		for e in _selected_entries():
 			paths.append(e.path)
-	if paths.is_empty() and _path != FS.COMPUTER and not FS.is_root(_path):
+	if paths.is_empty() and not FS.is_virtual(_path) and not FS.is_root(_path):
 		paths = [_path]
 	if not paths.is_empty():
 		_props.show_for(paths, theme, _win)
@@ -2159,52 +2252,131 @@ func _show_properties(paths: Array = []) -> void:
 
 # --- Undo --------------------------------------------------------------------
 
-func _did(record: Dictionary) -> void:
+## Records something that can be undone. A new action ends the chance to
+## redo; `replayed` is for a redo putting its own record back.
+func _did(record: Dictionary, replayed: bool = false) -> void:
 	_undo_stack.append(record)
 	if _undo_stack.size() > UNDO_LIMIT:
 		_undo_stack.pop_front()
+	if not replayed:
+		_redo_stack.clear()
 
 
-## Takes back the last rename, new item, copy or move. Things sent to the bin
-## or deleted are not undone here.
+## Takes back the last rename, new item, copy, move or move to the bin. What
+## was deleted for good is not undone here.
 func _undo() -> void:
 	if _undo_stack.is_empty() or _job != null:
 		return
 	var r: Dictionary = _undo_stack.pop_back()
+	var ok := false
 	match r.op:
 		"rename":
 			var from: String = r.from
 			var to: String = r.to
 			var free: bool = not FS.exists(from) or from.to_lower() == to.to_lower()
-			if FS.exists(to) and free and DirAccess.rename_absolute(to, from) == OK:
-				_reload([from.get_file()])
+			ok = FS.exists(to) and free and DirAccess.rename_absolute(to, from) == OK
+			_reload([from.get_file()] if ok else [])
+			if ok:
 				_notice = "Rename undone."
 			else:
-				_reload()
 				_error = "Couldn't undo the rename."
 		"create":
-			_discard([r.path], "New item removed.")
-		"copy":
-			_discard(r.paths, "Copy undone.")
+			r.dir = DirAccess.dir_exists_absolute(r.path)
+			ok = _discard([r.path], "New item removed.")
+		"made":
+			ok = _discard(r.paths, r.label + " undone.")
+		"trash":
+			var back := []
+			for p in r.paths:
+				if Bin.restore(p, r.time):
+					back.append(String(p).get_file())
+			ok = back.size() == r.paths.size()
+			_reload(back)
+			if ok:
+				_notice = "Put back."
+			else:
+				var lost: int = r.paths.size() - back.size()
+				_error = "Couldn't put back %d item%s from the bin." % [lost, "" if lost == 1 else "s"]
 		"move":
 			var pairs := []
 			for pair in r.pairs:
 				pairs.append([pair[1], pair[0]])
-			_undoing = true
+			_replay = {"mode": "undo", "record": r}
 			_start_job(func(job: Job) -> void: job.start_restore(pairs))
 			return
+	if ok:
+		_redo_stack.append(r)
+	_update_status()
+
+
+## Does again what was last undone.
+func _redo() -> void:
+	if _redo_stack.is_empty() or _job != null:
+		return
+	var r: Dictionary = _redo_stack.pop_back()
+	var ok := false
+	match r.op:
+		"rename":
+			var from: String = r.from
+			var to: String = r.to
+			var free: bool = not FS.exists(to) or from.to_lower() == to.to_lower()
+			ok = FS.exists(from) and free and DirAccess.rename_absolute(from, to) == OK
+			_reload([to.get_file()] if ok else [])
+			if not ok:
+				_error = "Couldn't redo the rename."
+		"create":
+			var path: String = r.path
+			if not FS.exists(path):
+				if r.get("dir", false):
+					ok = DirAccess.make_dir_absolute(path) == OK
+				else:
+					var f := FileAccess.open(path, FileAccess.WRITE)
+					ok = f != null
+			_reload([path.get_file()] if ok else [])
+			if not ok:
+				_error = "Couldn't make \"%s\" again." % path.get_file()
+		"made":
+			# Done afresh; the job records the new result when it ends.
+			_replay = {"mode": "redo", "record": r}
+			var again: Dictionary = r.again
+			_start_job(func(job: Job) -> void: job.start(again.op, PackedStringArray(again.sources), again.dest))
+			return
+		"trash":
+			var gone := []
+			for p in r.paths:
+				if FS.exists(p) and OS.move_to_trash(p) == OK:
+					gone.append(p)
+			ok = gone.size() == r.paths.size()
+			_reload()
+			if not gone.is_empty():
+				_did({"op": "trash", "label": "Delete", "paths": gone, "time": r.time}, true)
+			if not ok:
+				_error = "Couldn't move everything to the bin again."
+			_update_status()
+			return
+		"move":
+			_replay = {"mode": "redo", "record": r}
+			_start_job(func(job: Job) -> void: job.start_restore(r.pairs))
+			return
+	if ok:
+		_did(r, true)
 	_update_status()
 
 
 ## Removes what an undone action made. Anything with contents goes to the bin
-## rather than being deleted, in case it was changed since.
-func _discard(paths: Array, done: String) -> void:
+## rather than being deleted, in case it was changed since; where there is no
+## bin it is left in place.
+func _discard(paths: Array, done: String) -> bool:
 	var failed := 0
 	for p in paths:
 		var path: String = p
 		if not FS.exists(path):
 			continue
-		var err := DirAccess.remove_absolute(path) if FS.is_blank(path) else OS.move_to_trash(path)
+		var err := FAILED
+		if FS.is_blank(path):
+			err = DirAccess.remove_absolute(path)
+		elif Bin.available(path.get_base_dir()):
+			err = OS.move_to_trash(path)
 		if err != OK:
 			failed += 1
 	_reload()
@@ -2212,6 +2384,7 @@ func _discard(paths: Array, done: String) -> void:
 		_error = "Couldn't undo: %d item%s left in place." % [failed, "" if failed == 1 else "s"]
 	else:
 		_notice = done
+	return failed == 0
 
 
 func _run_job(op: String, sources: PackedStringArray, dest: String = "") -> void:
@@ -2255,17 +2428,24 @@ func _process(_delta: float) -> void:
 	_notice = ""
 	var pick: Array = Array(job.created) if job.dest == _path and job.dest != "" else []
 	_reload(pick)
-	if _undoing:
-		_undoing = false
-		if job.errors.is_empty() and not job.cancelled:
+	var replay := _replay
+	_replay = {}
+	var clean := job.errors.is_empty() and not job.cancelled
+	var redone: bool = replay.get("mode", "") == "redo"
+	if job.op == "restore":
+		# A move being undone or redone.
+		if clean and redone:
+			_did(replay.record, true)
+		elif clean:
+			_redo_stack.append(replay.record)
 			_notice = "Move undone."
 	elif not job.moved.is_empty():
-		_did({"op": "move", "label": "Move", "pairs": job.moved})
-	elif job.label == "Copying" and not job.created.is_empty():
+		_did({"op": "move", "label": "Move", "pairs": job.moved}, redone)
+	elif job.op in MADE and not job.created.is_empty():
 		var made := []
 		for n in job.created:
 			made.append(job.dest.path_join(n))
-		_did({"op": "copy", "label": "Copy", "paths": made})
+		_did({"op": "made", "label": MADE[job.op], "paths": made, "again": {"op": job.op, "sources": Array(job.sources), "dest": job.dest}}, redone)
 	if not job.errors.is_empty():
 		_error = job.errors[0]
 		if job.errors.size() > 1:
@@ -2283,7 +2463,7 @@ func _finish_job() -> void:
 
 
 func _new_folder() -> void:
-	if _path == FS.COMPUTER:
+	if FS.is_virtual(_path):
 		return
 	var name := FS.free_name(_path, "New folder")
 	if DirAccess.make_dir_absolute(_path.path_join(name)) != OK:
@@ -2295,7 +2475,7 @@ func _new_folder() -> void:
 
 
 func _new_file() -> void:
-	if _path == FS.COMPUTER:
+	if FS.is_virtual(_path):
 		return
 	var name := FS.free_name(_path, "New Text Document.txt")
 	var f := FileAccess.open(_path.path_join(name), FileAccess.WRITE)
@@ -2318,7 +2498,7 @@ func _created(name: String) -> void:
 
 func _start_rename() -> void:
 	var e := _selected()
-	if e.is_empty() or _path == FS.COMPUTER or e.has("rel") or not is_inside_tree():
+	if e.is_empty() or FS.is_virtual(_path) or e.has("rel") or not is_inside_tree():
 		return
 	_rename_entry = e
 	var rect := Rect2()
@@ -2376,6 +2556,25 @@ func _rename(e: Dictionary, name: String) -> bool:
 	return err == OK
 
 
+func _all_zips(sel: Array) -> bool:
+	for e in sel:
+		if e.dir or String(e.name).get_extension().to_lower() != "zip":
+			return false
+	return not sel.is_empty()
+
+
+## Packs the selection into a ZIP archive here ("zip"), or unpacks each
+## selected archive into a folder of its own here ("unzip").
+func _archive(op: String) -> void:
+	var sel := _selected_entries()
+	if sel.is_empty() or FS.is_virtual(_path) or (op == "unzip" and not _all_zips(sel)):
+		return
+	var paths := PackedStringArray()
+	for e in sel:
+		paths.append(e.path)
+	_run_job(op, paths, _path)
+
+
 func _describe(sel: Array) -> String:
 	if sel.size() == 1:
 		return "\"%s\"" % sel[0].name
@@ -2384,7 +2583,11 @@ func _describe(sel: Array) -> String:
 
 func _ask_trash() -> void:
 	var sel := _selected_entries()
-	if sel.is_empty() or _path == FS.COMPUTER:
+	if sel.is_empty() or FS.is_virtual(_path):
+		return
+	if not Bin.available(_path):
+		# No bin here: say so, and delete for good only if that is accepted.
+		_ask_delete("This place has no bin, so this can't be undone.")
 		return
 	var bin := "Recycle Bin" if _win else "Trash"
 	_confirm.title = "Delete"
@@ -2396,21 +2599,27 @@ func _ask_trash() -> void:
 
 func _trash(sel: Array) -> void:
 	var failed := 0
+	var gone := []
+	var time := int(Time.get_unix_time_from_system())
 	for e in sel:
-		if OS.move_to_trash(e.path) != OK:
+		if OS.move_to_trash(e.path) == OK:
+			gone.append(e.path)
+		else:
 			failed += 1
+	if not gone.is_empty():
+		_did({"op": "trash", "label": "Delete", "paths": gone, "time": time})
 	_reload()
 	if failed > 0:
 		_error = "Couldn't move %d item%s to the bin." % [failed, "" if failed == 1 else "s"]
 		_update_status()
 
 
-func _ask_delete() -> void:
+func _ask_delete(why: String = "This can't be undone.") -> void:
 	var sel := _selected_entries()
-	if sel.is_empty() or _path == FS.COMPUTER:
+	if sel.is_empty() or FS.is_virtual(_path):
 		return
 	_confirm.title = "Delete permanently"
-	_confirm.dialog_text = "Permanently delete %s?\nThis can't be undone." % _describe(sel)
+	_confirm.dialog_text = "Permanently delete %s?\n%s" % [_describe(sel), why]
 	_confirm.ok_button_text = "Delete"
 	_confirm_action = _delete.bind(sel)
 	_confirm.popup_centered()

@@ -33,6 +33,18 @@
 // - NativeWindowFrame.is_sizing(): whether Windows is moving or resizing the window
 //   for the user (dragging its title bar or an edge).
 //
+// And one thing Godot has no call for at all:
+//
+// - NativeWindowFrame.drag_files(hwnd, only_count): drags files out of the app,
+//   so that they can be dropped on the desktop, in another folder window, in
+//   an e-mail and so on. The files are named in the environment variable
+//   DESKTOP_UI_DRAG_FILES, separated by "|" (which no file name can hold;
+//   everything else here passes numbers only). Call it while the left mouse
+//   button is held: Windows then runs the drag until the button is let go.
+//   Returns what the target did with them (1 copied, 2 moved, 4 linked), 0 if
+//   nothing was dropped, -1 if the files could not be offered. With
+//   only_count it starts no drag and returns how many files would be offered.
+//
 // GDScript calls them with ClassDB.class_call_static("NativeWindowFrame", ...), so
 // the app still runs where this library isn't loaded.
 //
@@ -43,6 +55,9 @@
 #include <string.h>
 #include <windows.h>
 #include <dwmapi.h>
+#include <shlobj.h>
+#include <shellapi.h>
+#include <ole2.h>
 #include "gdextension_interface.h"
 
 #define DWMWA_WINDOW_CORNER_PREFERENCE_ 33
@@ -329,6 +344,74 @@ static int64_t caption_button_state(const int64_t *args) {
 	return (over ? 1 : 0) | (f->maximize_pressed && over ? 2 : 0);
 }
 
+// --- Dragging files out ------------------------------------------------------
+
+#define MAX_DRAGGED 1024
+
+// The files named in the environment variable, as the object the shell
+// itself makes for files being dragged or copied: every program that takes
+// files from Explorer takes them from this.
+static IDataObject *files_object(void) {
+	static WCHAR list[32767];
+	static PIDLIST_ABSOLUTE ids[MAX_DRAGGED];
+	DWORD length = GetEnvironmentVariableW(L"DESKTOP_UI_DRAG_FILES", list, 32767);
+	if (length == 0 || length >= 32767)
+		return NULL;
+	UINT count = 0;
+	WCHAR *start = list;
+	for (WCHAR *c = list;; c++) {
+		if (*c != L'|' && *c != 0)
+			continue;
+		BOOL last = *c == 0;
+		*c = 0;
+		if (*start && count < MAX_DRAGGED && SUCCEEDED(SHParseDisplayName(start, NULL, &ids[count], 0, NULL)))
+			count++;
+		if (last)
+			break;
+		start = c + 1;
+	}
+	IDataObject *object = NULL;
+	if (count > 0) {
+		IShellItemArray *items = NULL;
+		if (SUCCEEDED(SHCreateShellItemArrayFromIDLists(count, (LPCITEMIDLIST *)ids, &items))) {
+			items->lpVtbl->BindToHandler(items, NULL, &BHID_DataObject, &IID_IDataObject, (void **)&object);
+			items->lpVtbl->Release(items);
+		}
+	}
+	for (UINT i = 0; i < count; i++)
+		CoTaskMemFree(ids[i]);
+	return object;
+}
+
+static int64_t drag_files(const int64_t *args) {
+	HWND hwnd = (HWND)args[0];
+	HRESULT ole = OleInitialize(NULL);
+	int64_t result = -1;
+	IDataObject *object = files_object();
+	if (object) {
+		if (args[1]) {
+			FORMATETC format = {CF_HDROP, NULL, DVASPECT_CONTENT, -1, TYMED_HGLOBAL};
+			STGMEDIUM medium;
+			if (SUCCEEDED(object->lpVtbl->GetData(object, &format, &medium))) {
+				result = DragQueryFileW((HDROP)medium.hGlobal, 0xFFFFFFFF, NULL, 0);
+				ReleaseStgMedium(&medium);
+			}
+		} else if (!(GetAsyncKeyState(GetSystemMetrics(SM_SWAPBUTTON) ? VK_RBUTTON : VK_LBUTTON) & 0x8000)) {
+			// Without the button held Windows would drop at once, wherever
+			// the mouse happens to be.
+			result = 0;
+		} else {
+			DWORD effect = DROPEFFECT_NONE;
+			HRESULT hr = SHDoDragDrop(hwnd, object, NULL, DROPEFFECT_COPY | DROPEFFECT_MOVE | DROPEFFECT_LINK, &effect);
+			result = hr == DRAGDROP_S_DROP ? (int64_t)effect : 0;
+		}
+		object->lpVtbl->Release(object);
+	}
+	if (SUCCEEDED(ole))
+		OleUninitialize();
+	return result;
+}
+
 // --- Registering them with Godot ---------------------------------------------
 
 // Arguments and return values are ints or bools; both are passed to the
@@ -354,6 +437,7 @@ static const Method METHODS[] = {
 	{"caption_button_state", caption_button_state, INT_, 1, {"hwnd"}, {INT_}},
 	{"is_sizing", is_sizing, BOOL_, 0, {NULL}, {0}},
 	{"move_window", move_window, BOOL_, 3, {"hwnd", "x", "y"}, {INT_, INT_, INT_}},
+	{"drag_files", drag_files, INT_, 2, {"hwnd", "only_count"}, {INT_, BOOL_}},
 	{"place_window", place_window, BOOL_, 5, {"hwnd", "x", "y", "width", "height"}, {INT_, INT_, INT_, INT_, INT_}},
 };
 #define METHOD_COUNT (sizeof METHODS / sizeof METHODS[0])

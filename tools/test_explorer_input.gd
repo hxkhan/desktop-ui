@@ -3,6 +3,8 @@ extends SceneTree
 ##   godot --path . --script tools/test_explorer_input.gd -- <empty sandbox dir> [shots dir] [--theme=<id>] [--os=mac|win]
 ## Saves a few captures to the shots dir when one is given.
 
+const FS := preload("res://explorer/fs.gd")
+
 var _fails := 0
 var ex: Node
 var shots := ""
@@ -406,6 +408,16 @@ func _init() -> void:
 	await key(KEY_Z, true)
 	await frames(2)
 	check("Ctrl+Z undoes a rename", exists(box, "Gamma") and not exists(box, "Delta"))
+	await key(KEY_Y, true)
+	await frames(2)
+	check("Ctrl+Y redoes it", exists(box, "Delta") and not exists(box, "Gamma"))
+	await key(KEY_Z, true)
+	await frames(2)
+	await key(KEY_Z, true, true)
+	await frames(2)
+	check("Ctrl+Shift+Z redoes it too", exists(box, "Delta") and not exists(box, "Gamma"))
+	await key(KEY_Z, true)
+	await frames(2)
 	# A folder, so that a stray Enter could only step into it, never launch a file.
 	await click(row("Alpha"))
 	await key(KEY_ENTER, false, false, true)
@@ -507,6 +519,45 @@ func _init() -> void:
 	await frames(3)
 	var last: Node = ex._move_tab_to_window(1)
 	await frames(8)
+	# Dragging files out of the window. No real drag into other programs is
+	# started here: this checks that the drag is handed over when it leaves,
+	# and what a drop on another of the app's windows does.
+	ex._use_native_drag = false
+	ex._go(box)
+	await frames(3)
+	var loose := ""
+	for e in ex._shown:
+		if not e.dir and e.size > 0:
+			loose = e.name
+			break
+	var grab := row(loose)
+	await click(grab)
+	mouse(grab)
+	await frames(1)
+	for i in 12:
+		move(grab.lerp(Vector2(-40, grab.y), (i + 1) / 12.0), true)
+		await frames(1)
+	check("a file drag that leaves the window is handed over", ex._dragged_out == PackedStringArray([box.path_join(loose)]) and not root.gui_is_dragging() and ex._drag_files.is_empty())
+	mouse(Vector2(-40, grab.y), MOUSE_BUTTON_LEFT, false)
+	await frames(2)
+	ex._on_os_drop(PackedStringArray([box.path_join(loose)]))
+	check("dropped back on its own window, nothing happens", ex._job == null and exists(box, loose) and not exists(box, loose.get_basename() + " - Copy." + loose.get_extension()))
+	ex._dragged_until = Time.get_ticks_msec() + 1500
+	last._on_os_drop(PackedStringArray([box.path_join(loose).replace("/", "\\")]))
+	last._finish_job()
+	# Nothing is overwritten, so it may land under a new name.
+	var landed: String = last._undo_stack.back().pairs[0][1]
+	check("dropped on another of the app's windows, it moves there", landed.begins_with(box.path_join("Alpha/")) and FS.exists(landed) and not exists(box, loose))
+	last._undo()
+	last._finish_job()
+	check("and that move can be undone", exists(box, loose) and not FS.exists(landed))
+	last._on_os_drop(PackedStringArray([box.path_join(loose)]))
+	last._finish_job()
+	var copied: String = last._undo_stack.back().paths[0]
+	check("files from other programs are still copied in", exists(box, loose) and FS.exists(copied) and copied.begins_with(box.path_join("Alpha/")))
+	last._run_job("delete", PackedStringArray([copied]))
+	last._finish_job()
+	await frames(2)
 	var last_id: int = last.get_window().get_window_id()
 	var where := Rect2i(DisplayServer.window_get_position(last_id), DisplayServer.window_get_size(last_id))
 	ex._close_window()

@@ -28,14 +28,40 @@ static func clean(path: String) -> String:
 	return p
 
 
+## A drive, or a shared folder on another computer.
 static func is_root(path: String) -> bool:
-	return path == "/" or (path.length() == 3 and path[1] == ":")
+	return path == "/" or (path.length() == 3 and path[1] == ":") or is_share(path)
+
+
+## A place on another computer, written //server/share/folder. Windows only:
+## elsewhere such shares are mounted and look like any other folder.
+static func is_network(path: String) -> bool:
+	return is_windows() and path.begins_with("//") and path.length() > 2
+
+
+## //server: the computer itself, which lists its shared folders.
+static func is_server(path: String) -> bool:
+	return is_network(path) and path.count("/") == 2
+
+
+## //server/share: a shared folder, the top of what can be opened there.
+static func is_share(path: String) -> bool:
+	return is_network(path) and path.count("/") == 3
+
+
+## A list rather than a folder: nothing can be put there or changed there.
+static func is_virtual(path: String) -> bool:
+	return path == COMPUTER or is_server(path)
 
 
 ## Parent folder; a Windows drive root goes up to the drive list.
 static func parent(path: String) -> String:
 	if path == COMPUTER:
 		return COMPUTER
+	if is_server(path):
+		return COMPUTER
+	if is_share(path):
+		return path.get_base_dir()
 	if is_root(path):
 		return COMPUTER if is_windows() else path
 	return clean(path.get_base_dir())
@@ -48,6 +74,10 @@ static func has_parent(path: String) -> bool:
 static func title(path: String) -> String:
 	if path == COMPUTER:
 		return "This PC"
+	if is_server(path):
+		return path.substr(2)
+	if is_share(path):
+		return "%s (%s)" % [path.get_file(), path.get_base_dir().substr(2)]
 	if is_root(path):
 		return "Local Disk (%s)" % path.left(2) if is_windows() else "Computer"
 	return path.get_file()
@@ -62,13 +92,19 @@ static func crumbs(path: String) -> Array:
 			return out
 	var p := path
 	var tail := []
-	while not is_root(p) and p != "":
+	while not is_root(p) and not is_server(p) and p != "":
 		tail.push_front([p.get_file(), p])
 		var up := clean(p.get_base_dir())
 		if up == p:
 			break
 		p = up
-	out.append([p.left(2) if is_windows() else "/", p])
+	if is_network(p):
+		var server := p if is_server(p) else p.get_base_dir()
+		out.append([server.substr(2), server])
+		if is_share(p):
+			out.append([p.get_file(), p])
+	else:
+		out.append([p.left(2) if is_windows() else "/", p])
 	out.append_array(tail)
 	return out
 
@@ -108,6 +144,8 @@ static func list(path: String, show_hidden: bool) -> Variant:
 		for d in drives():
 			out.append({"name": d[0], "path": d[3], "dir": true, "size": 0, "mtime": 0, "glyph": "display", "hidden": false, "drive": true})
 		return out
+	if is_server(path):
+		return shares(path, show_hidden)
 	var dir := DirAccess.open(path)
 	if dir == null:
 		return null
@@ -132,6 +170,45 @@ static func list(path: String, show_hidden: bool) -> Variant:
 	return out
 
 
+## The shared folders of //server, as entries, or null if it can't be asked.
+## Windows has no call for this that Godot exposes, so `net view` is asked.
+## Its output is a table whose first column is the name; the words in it are
+## in the system's language, so only the layout is relied on.
+static func shares(server: String, show_hidden: bool) -> Variant:
+	var output := []
+	if OS.execute("net", ["view", server.replace("/", "\\"), "/all"], output, false) != 0 or output.is_empty():
+		return null
+	var out := []
+	var lines: Array = []
+	for line in String(output[0]).replace("\r", "").split("\n"):
+		if line.strip_edges() != "":
+			lines.append(line)
+	# The last line is the closing remark, not a row.
+	lines.pop_back()
+	var column := -1
+	for i in lines.size():
+		var line: String = lines[i]
+		if line.begins_with("-----") and i > 0:
+			# The header above the rule says where the second column starts.
+			var header: String = lines[i - 1]
+			column = header.find("  ")
+			while column >= 0 and column < header.length() and header[column] == " ":
+				column += 1
+			continue
+		if column < 1:
+			continue
+		if line.length() <= column or line[column - 1] != " " or line[column] == " ":
+			break
+		var name := line.left(column).strip_edges()
+		var type := line.substr(column).get_slice(" ", 0)
+		# Hidden shares end in $; IPC$ and printers are not folders.
+		var hidden := name.ends_with("$")
+		if name == "" or type in ["IPC", "Print"] or (hidden and not show_hidden):
+			continue
+		out.append({"name": name, "path": server.path_join(name), "dir": true, "size": 0, "mtime": 0, "glyph": "display", "hidden": hidden, "drive": true})
+	return out
+
+
 static func sort(entries: Array, column: int, ascending: bool, win: bool) -> void:
 	entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if a.dir != b.dir:
@@ -150,6 +227,8 @@ static func sort(entries: Array, column: int, ascending: bool, win: bool) -> voi
 
 static func kind(e: Dictionary, win: bool) -> String:
 	if e.get("drive", false):
+		if is_network(e.path):
+			return "Shared folder"
 		return "Local Disk" if win else "Volume"
 	if e.dir:
 		return "File folder" if win else "Folder"

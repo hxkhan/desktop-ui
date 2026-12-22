@@ -186,12 +186,12 @@ pinned folders) in `user://explorer.cfg`.
 
 | Area | What it does |
 | --- | --- |
-| Getting around | Back, forward and up (also the mouse side buttons), a clickable breadcrumb, typed paths (Ctrl+L or click the empty part of the address box), places, pinned folders and drives in the sidebar, tabs |
+| Getting around | Back, forward and up (also the mouse side buttons), a clickable breadcrumb, typed paths (Ctrl+L or click the empty part of the address box), network places (`\\server\share`), places, pinned folders and drives in the sidebar, tabs |
 | Views | Details list with sortable columns, icon grid with image thumbnails, a preview pane with file facts, pictures and the start of text files, hidden items |
 | Search | Filters the folder as you type; turn on *Search subfolders* in the `…` menu to search everything below it |
 | Selection | Click, Ctrl+click, Shift+click, Ctrl+A; the status bar totals what is selected |
-| File actions | Open, cut, copy, paste, rename, new folder, new text document, move to the bin, delete permanently, copy path, show in the system file manager, open a terminal here |
-| Drag and drop | Drag onto a folder or a sidebar place to move, hold Ctrl to copy; files dropped from other programs are copied in |
+| File actions | Open, cut, copy, paste, rename, new folder, new text document, move to the bin, delete permanently, undo and redo, compress to a ZIP file and extract one, copy path, show in the system file manager, open a terminal here |
+| Drag and drop | Drag onto a folder or a sidebar place to move, hold Ctrl to copy; files dropped from other programs are copied in; on Windows, drag files out to other programs or to another of the explorer's windows |
 
 Tabs work as they do in File Explorer and in a browser. Each keeps its own
 folder, history, search, selection and scroll position. Middle-click a folder,
@@ -222,7 +222,7 @@ ask first. The folder refreshes by itself when another program changes it.
 | Enter, F2, Delete, Shift+Delete | Open, rename, move to bin, delete permanently |
 | Ctrl+C / X / V / A | Copy, cut, paste, select all |
 | Ctrl+Shift+N | New folder |
-| Ctrl+Z, Alt+Enter | Undo, properties |
+| Ctrl+Z, Ctrl+Y, Alt+Enter | Undo, redo, properties |
 | Ctrl+T, Ctrl+W | New tab (at Home), close tab |
 | Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+1…9 | Next tab, previous tab, tab by position (9 is the last) |
 | Ctrl+L, Ctrl+F, F5 | Type a path, search, refresh |
@@ -232,7 +232,8 @@ title bar as they do in File Explorer (in the macOS layout: working traffic
 lights, and the toolbar moves the window). `native/window_frame.c`, a small
 extension taken from Locus, tells Windows where that title bar is, so moving,
 snapping, double-click to maximise, the right-click window menu, edge resizing
-and the snap layouts over maximise all behave as on a native window. Rebuild
+and the snap layouts over maximise all behave as on a native window. It also
+carries a drag of files out of the window. Rebuild
 it with `native/build.ps1` (needs Zig). Without the DLL the explorer falls back
 to moving and resizing the window itself; `--native-frame` keeps the system
 title bar. Other platforms and the editor's embedded window keep theirs too.
@@ -249,11 +250,32 @@ simulated clicks and key presses. Both create, move and delete files inside
 that folder, so never point them at a folder you care about; the input test
 refuses a folder that is not empty and stops if it ever finds itself outside it.
 
-Ctrl+Z takes back the last rename, new item, copy or move, up to 50 steps.
+Ctrl+Z takes back the last rename, new item, copy, move, compress, extract or
+move to the bin, up to 50 steps, and Ctrl+Y (or Ctrl+Shift+Z) does it again.
 It never overwrites: if something has taken an item's old place, the item
 stays where it is. An undone copy that has contents goes to the bin rather
-than being deleted. Sending to the bin and deleting are not undone here;
-restore from the system bin instead.
+than being deleted. A move to the bin is undone by finding the item in the
+Recycle Bin (on Linux, the trash in the home folder) and moving it back; on
+macOS, restore it from the Trash yourself. Deleting permanently is not undone.
+
+*Compress to ZIP file* packs the selection into an archive named after its
+first item, and *Extract all* unpacks an archive into a new folder beside it.
+Both run in the background. An archive entry that points outside that folder
+is left out.
+
+On Windows, type `\\server\share` in the address box to open a shared folder
+on another computer; `\\server` lists what that computer shares (hidden
+shares show with hidden items). Pin one to keep it in the sidebar. A computer
+that is switched off can take a few seconds to say so. Network places and most
+removable drives have no Recycle Bin: deleting there warns that it is for
+good, and is not undone.
+
+On Windows, a drag of files that leaves the window carries on in other
+programs: drop them on the desktop, in a File Explorer window, in an e-mail.
+What happens to them is up to where they land (File Explorer moves within a
+drive and copies between drives). Dropped on another of the explorer's own
+windows they are moved, or copied with Ctrl held. This goes through the native
+extension, so it needs the DLL.
 
 Alt+Enter, or *Properties* in a menu, shows an item's type, location, size and
 date, adds up a folder's contents in the background, and on Windows and macOS
@@ -268,8 +290,8 @@ Each place in the sidebar opens into its folders with the arrow beside it,
 read as they are opened. Pinned folders carry a pin mark; right-click any
 folder in the tree to pin it.
 
-Not there yet: redo, undoing a delete, permissions, archives, network
-locations, and dragging files out to other programs.
+Not there yet: permissions, archives other than ZIP, browsing the network for
+computers, and dragging files out on macOS and Linux.
 
 ## Editing themes
 
