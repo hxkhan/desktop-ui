@@ -218,7 +218,10 @@ func _buttons() -> void:
 	k.st("Button", "hover_pressed", _button_box(b.pressed, b.border_hover, sh))
 	k.st("Button", "disabled", _button_box(b.dis, b.border_dis))
 	k.st("Button", "focus", focus_ring(S.r_ctl))
-	k.co_many("Button", ["font_color", "font_focus_color"], S.text)
+	k.co_many("Button", ["font_color", "font_focus_color"], b.get("font", S.text))
+	# Some systems set every button label in a heavier weight.
+	if S.has("btn_font"):
+		k.fn("Button", "font", bold if S.btn_font == "bold" else medium)
 	k.co("Button", "font_hover_color", b.font_hover)
 	k.co_many("Button", ["font_pressed_color", "font_hover_pressed_color"], b.font_pressed)
 	k.co("Button", "font_disabled_color", b.font_dis)
@@ -229,8 +232,8 @@ func _buttons() -> void:
 	k.ic("OptionButton", "arrow", g(S.popup_glyph, S.text2, 16.0 if S.popup_glyph == "updown" else 12.0))
 	k.cn("OptionButton", "arrow_margin", maxi(S.pad_h - 6, 6))
 	k.cn("OptionButton", "modulate_arrow", 0)
-	k.co("OptionButton", "font_hover_color", S.text)
-	k.co_many("OptionButton", ["font_pressed_color", "font_hover_pressed_color"], S.text)
+	k.co("OptionButton", "font_hover_color", b.get("font", S.text))
+	k.co_many("OptionButton", ["font_pressed_color", "font_hover_pressed_color"], b.get("font", S.text))
 
 	k.co("MenuButton", "font_hover_color", S.text)
 	k.co("MenuButton", "font_pressed_color", S.text)
@@ -302,7 +305,10 @@ func _box_icon(state: String, radio: bool, disabled: bool) -> DPITexture:
 		else:
 			body += '<path d="M4.3 8.4l2.5 2.6 4.9-5.7" fill="none" %s stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>' % k.stroke(S.on_accent)
 	else:
-		body += shape % (k.fill(c.bg) + " " + k.stroke(c.border) + ' stroke-width="1"')
+		var bw: float = c.get("border_w", 1.0)
+		var inset := bw / 2.0
+		var outline := '<circle cx="8" cy="8" r="%s" %%s/>' % (8.0 - inset) if radio else '<rect x="%s" y="%s" width="%s" height="%s" rx="%s" %%s/>' % [inset, inset, 16.0 - bw, 16.0 - bw, c.radius]
+		body += outline % (k.fill(c.bg) + " " + k.stroke(c.border) + ' stroke-width="%s"' % bw)
 	if disabled:
 		body = '<g opacity="0.4">%s</g>' % body
 	return k.svg(body, c.size, c.size, 16, 16)
@@ -313,6 +319,18 @@ func _switch_icon(on: bool, disabled: bool, mirrored: bool = false) -> DPITextur
 	var h: float = S.switch.h
 	var kw: float = S.switch.knob_w
 	var kh: float = h - 4.0
+	if S.switch.get("kind", "") == "material":
+		# Outlined track with a small knob when off; filled, with a larger
+		# knob, when on.
+		var mx := (w - h / 2.0) if on != mirrored else h / 2.0
+		var mb := ""
+		if on:
+			mb = '<rect width="%s" height="%s" rx="%s" %s/><circle cx="%s" cy="%s" r="%s" %s/>' % [w, h, h / 2.0, k.fill(S.accent), mx, h / 2.0, h * 0.36, k.fill(S.on_accent)]
+		else:
+			mb = '<rect x="1" y="1" width="%s" height="%s" rx="%s" %s %s stroke-width="2"/><circle cx="%s" cy="%s" r="%s" %s/>' % [w - 2.0, h - 2.0, (h - 2.0) / 2.0, k.fill(S.switch.off), k.stroke(S.switch.outline), mx, h / 2.0, h * 0.25, k.fill(S.switch.outline)]
+		if disabled:
+			mb = '<g opacity="0.4">%s</g>' % mb
+		return k.svg(mb, w, h)
 	if S.style == "fluent":
 		# Outlined pill with a small dot when off, filled with accent when on.
 		var cx := (w - h / 2.0) if on != mirrored else h / 2.0
@@ -537,7 +555,9 @@ func _lists() -> void:
 		var rb := '<rect width="16" height="32" rx="4" %s/><rect x="0" y="8" width="3" height="16" rx="1.5" %s/>' % [k.fill(S.row_sel), k.fill(S.accent)]
 		row_sel = k.nine(rb, 16, 32, [6, 8, 6, 8])
 	var row_hover := k.flat(S.row_hover, S.r_row)
-	var panel := k.flat(f.bg, S.r_field, {"border": 1, "border_color": f.border, "m": 5})
+	# A list's box looks like a text field's unless the theme says otherwise.
+	var lp: Dictionary = S.get("list", {})
+	var panel := k.flat(lp.get("bg", f.bg), S.r_field, {"border": 1, "border_color": lp.get("border", f.border), "m": 5})
 	for t in ["Tree", "ItemList"]:
 		k.st(t, "panel", panel)
 		k.st(t, "focus", k.empty())
@@ -639,7 +659,7 @@ func _tabs() -> void:
 			sel_o.merge({"border": 1, "border_color": tb.sel_border})
 		if tb.sel_shadow.a > 0.0:
 			sel_o.merge({"shadow": 2, "shadow_color": tb.sel_shadow, "shadow_offset": Vector2(0, 1)})
-		if S.style == "fluent":
+		if S.style == "fluent" or S.get("tab_style", "") == "underline":
 			# Pivot style: accent underline under the selected tab.
 			k.st(t, "tab_selected", k.flat(CLEAR, 0, m.merged({"borders": [0, 0, 0, 2], "border_color": S.accent})))
 		else:
@@ -678,7 +698,7 @@ func _menus() -> void:
 	var mn: Dictionary = S.menu
 	var panel := k.flat(mn.bg, S.r_menu, {"keep_flat": true, "border": 1, "border_color": mn.border, "m": 5, "shadow": 16, "shadow_color": mn.shadow, "shadow_offset": Vector2(0, 6)})
 	k.st("PopupMenu", "panel", panel)
-	k.st("PopupMenu", "hover", k.flat(mn.hover, S.r_row))
+	k.st("PopupMenu", "hover", k.flat(mn.hover, S.get("r_menu_row", S.r_row)))
 	k.st("PopupMenu", "separator", k.line(S.sep, 1, false, -8))
 	k.st("PopupMenu", "labeled_separator_left", k.line(S.sep, 1, false, -8))
 	k.st("PopupMenu", "labeled_separator_right", k.line(S.sep, 1, false, -8))
@@ -707,11 +727,11 @@ func _menus() -> void:
 	k.ic("PopupMenu", "submenu_mirrored", g("chevron_left", S.text2, 12, 2.0))
 	k.ic("PopupMenu", "search", g("search", S.text2))
 
-	k.st("PopupPanel", "panel", k.flat(mn.bg, S.r_menu, {"keep_flat": true, "border": 1, "border_color": mn.border, "m": 12, "shadow": 16, "shadow_color": mn.shadow, "shadow_offset": Vector2(0, 6)}))
+	k.st("PopupPanel", "panel", k.flat(mn.bg, S.get("r_card", S.r_menu), {"keep_flat": true, "border": 1, "border_color": mn.border, "m": 12, "shadow": 16, "shadow_color": mn.shadow, "shadow_offset": Vector2(0, 6)}))
 	# The same surface for cards drawn inside a window, where a border is safe.
 	k.variation("CardPanel", "PanelContainer")
-	k.st("CardPanel", "panel", k.flat(mn.bg, S.r_menu, {"border": 1, "border_color": mn.border, "m": 12, "shadow": 16, "shadow_color": mn.shadow, "shadow_offset": Vector2(0, 6)}))
-	k.st("PopupDialog", "panel", k.flat(mn.bg, S.r_menu, {"border": 1, "border_color": mn.border, "m": 12}))
+	k.st("CardPanel", "panel", k.flat(mn.get("card", mn.bg), S.get("r_card", S.r_menu), {"border": 1, "border_color": mn.border, "m": 12, "shadow": 16, "shadow_color": mn.shadow, "shadow_offset": Vector2(0, 6)}))
+	k.st("PopupDialog", "panel", k.flat(mn.bg, S.get("r_card", S.r_menu), {"border": 1, "border_color": mn.border, "m": 12}))
 
 	k.st("TooltipPanel", "panel", k.flat(S.tooltip.bg, 6, {"keep_flat": true, "border": 1, "border_color": S.tooltip.border, "mh": 7, "mv": 4, "shadow": 6, "shadow_color": Color(0, 0, 0, 0.12), "shadow_offset": Vector2(0, 2)}))
 	k.co("TooltipLabel", "font_color", S.tooltip.font)

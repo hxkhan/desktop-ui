@@ -9,7 +9,9 @@ control and comes in a light and a dark variant.
 | --- | --- | --- |
 | **macOS 27** | `themes/macos27_light.tres`, `themes/macos27_dark.tres` | macOS 27 "Golden Gate": capsule controls, glass toolbar buttons, edge-to-edge sidebar, 13px type |
 | **Windows 11** | `themes/fluent_light.tres`, `themes/fluent_dark.tres` | Fluent 2 / WinUI 3: Mica window, 4px corners, bordered controls, accent underlines, system Segoe UI font |
-| **Cupertino** | `themes/cupertino_light.tres`, `themes/cupertino_dark.tres` | The original theme of this project: roomy iOS / iPadOS flavoured controls with 8px corners |
+| **Cupertino** | `themes/cupertino_light.tres`, `themes/cupertino_dark.tres` | The original theme of this project: iOS / iPadOS flavoured controls with white bordered buttons and 8px corners |
+| **Adwaita** | `themes/adwaita_light.tres`, `themes/adwaita_dark.tres` | GNOME (libadwaita): flat controls filled with a tenth of the text colour, 9px corners, bold button labels, borderless cards |
+| **Material 3** | `themes/material_light.tres`, `themes/material_dark.tres` | Android / ChromeOS, baseline purple: fully rounded tonal buttons, outlined text fields, underlined tabs, tinted surfaces, at compact density |
 
 ![macOS 27 settings](screenshots/macos27_light_settings.png)
 ![macOS 27 files](screenshots/macos27_light_files.png)
@@ -21,11 +23,17 @@ control and comes in a light and a dark variant.
 ![Windows 11 files](screenshots/fluent_light_files.png)
 ![Windows 11 dark](screenshots/fluent_dark_settings.png)
 ![Cupertino](screenshots/cupertino_light_controls.png)
+![Adwaita controls](screenshots/adwaita_light_controls.png)
+![Adwaita files](screenshots/adwaita_light_files.png)
+![Adwaita dark](screenshots/adwaita_dark_settings.png)
+![Material 3 controls](screenshots/material_light_controls.png)
+![Material 3 settings](screenshots/material_light_settings.png)
+![Material 3 dark](screenshots/material_dark_dialogs.png)
 
 ## Using a theme
 
-Copy a `.tres` from `themes/` into your project (the macOS and Cupertino themes
-also need the two Inter font files in `fonts/`, at the same path; Windows 11
+Copy a `.tres` from `themes/` into your project (every theme but Windows 11
+also needs the two Inter font files in `fonts/`, at the same path; Windows 11
 uses the system font)
 and assign it to a `Control`'s `theme` property (or set it as the project theme
 under *Project Settings > GUI > Theme > Custom*). Icons are embedded in the
@@ -54,10 +62,11 @@ Notes:
 
 ### Fonts
 
-The macOS and Cupertino themes are set in [Inter](https://rsms.me/inter/),
+Every theme but Windows 11 is set in [Inter](https://rsms.me/inter/),
 which is bundled in `fonts/` under the SIL Open Font License (`fonts/Inter-OFL.txt`).
 Apple's own San Francisco is not included: its licence doesn't allow it to be
-redistributed or embedded. To use another font, change `FONT_REGULAR` and
+redistributed or embedded. GNOME's own font, Adwaita Sans, is Inter; Material's
+is Roboto, for which Inter stands in. To use another font, change `FONT_REGULAR` and
 `FONT_MEDIUM` in `tools/theme_gen/specs.gd` and rebuild the themes.
 
 ## Known limits
@@ -86,8 +95,9 @@ Without a backdrop the translucent sidebar simply shows the window fill.
 ## Showcase
 
 Run the project to browse the themes. It starts on the theme for the system
-it runs on, in its light or dark mode: Windows 11 on Windows, macOS 27
-elsewhere (`--theme=<id>` picks another). There are two independent
+it runs on, in its light or dark mode: Windows 11 on Windows, Adwaita on
+Linux, Material 3 on Android and macOS 27 elsewhere (`--theme=<id>` picks
+another). There are two independent
 selectors, plus the demo screens:
 
 - **Theme**: which `.tres` styles the controls.

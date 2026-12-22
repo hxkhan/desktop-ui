@@ -63,6 +63,16 @@ func st_many(type: StringName, items: Array, sb: StyleBox) -> void:
 func flat(bg: Color, radius: int = 0, o: Dictionary = {}) -> StyleBox:
 	if _needs_vector(radius, o):
 		return _vector_box(bg, radius, o)
+	if (o.has("border") or o.has("borders")) and not _has_border(o):
+		# An invisible border is still drawn, and its anti-aliasing leaves a
+		# dark fringe on the curves of a light shape. Keep only its width, as
+		# the content margin a border would have given.
+		o = o.duplicate()
+		var width: int = o.get("border", 0)
+		o.erase("border")
+		o.erase("borders")
+		if width > 0 and not o.has("m"):
+			o["m"] = width
 	var detail := 8
 	if o.get("keep_flat", false) and _has_border(o) and (radius > 0 or o.has("corners")):
 		# Popup panels must stay a StyleBoxFlat: Godot reads its shadow to pad

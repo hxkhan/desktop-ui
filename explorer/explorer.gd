@@ -31,6 +31,8 @@ const THEMES := [
 	["macos27_light", "macOS 27 Light"], ["macos27_dark", "macOS 27 Dark"],
 	["fluent_light", "Windows 11 Light"], ["fluent_dark", "Windows 11 Dark"],
 	["cupertino_light", "Cupertino Light"], ["cupertino_dark", "Cupertino Dark"],
+	["adwaita_light", "Adwaita Light"], ["adwaita_dark", "Adwaita Dark"],
+	["material_light", "Material 3 Light"], ["material_dark", "Material 3 Dark"],
 ]
 
 enum M {
@@ -165,9 +167,11 @@ func _ready() -> void:
 	if first:
 		# Follow the system by default: its platform and its light or dark
 		# mode. Later windows are given the settings of the one they came from.
-		_win = FS.is_windows()
+		# Linux has its window buttons on the right too, and its own theme.
+		var linux := OS.get_name() in ["Linux", "FreeBSD", "NetBSD", "OpenBSD", "BSD"]
+		_win = FS.is_windows() or linux
 		var dark := DisplayServer.is_dark_mode_supported() and DisplayServer.is_dark_mode()
-		_theme_id = ("fluent_" if _win else "macos27_") + ("dark" if dark else "light")
+		_theme_id = ("adwaita_" if linux else "fluent_" if _win else "macos27_") + ("dark" if dark else "light")
 		_load_prefs()
 	if args.has("theme"):
 		_theme_id = args.theme

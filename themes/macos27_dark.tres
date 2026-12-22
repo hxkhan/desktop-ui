@@ -129,16 +129,16 @@ _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16.0\" height=\"16.
 _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16.0\" height=\"16.0\" viewBox=\"0 0 16.0 16.0\"><g opacity=\"0.4\"><circle cx=\"8\" cy=\"8\" r=\"7.5\" fill=\"#0091ff\" fill-opacity=\"1.0\"/><circle cx=\"8\" cy=\"8\" r=\"2.9\" fill=\"#ffffff\" fill-opacity=\"1.0\"/></g></svg>"
 
 [sub_resource type="DPITexture" id="DPITexture_xxjr0"]
-_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16.0\" height=\"16.0\" viewBox=\"0 0 16.0 16.0\"><circle cx=\"8\" cy=\"8\" r=\"7.5\" fill=\"#ffffff\" fill-opacity=\"0.08\" stroke=\"#ffffff\" stroke-opacity=\"0.24\" stroke-width=\"1\"/></svg>"
+_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16.0\" height=\"16.0\" viewBox=\"0 0 16.0 16.0\"><circle cx=\"8\" cy=\"8\" r=\"7.5\" fill=\"#ffffff\" fill-opacity=\"0.08\" stroke=\"#ffffff\" stroke-opacity=\"0.24\" stroke-width=\"1.0\"/></svg>"
 
 [sub_resource type="DPITexture" id="DPITexture_iu56q"]
-_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16.0\" height=\"16.0\" viewBox=\"0 0 16.0 16.0\"><g opacity=\"0.4\"><circle cx=\"8\" cy=\"8\" r=\"7.5\" fill=\"#ffffff\" fill-opacity=\"0.08\" stroke=\"#ffffff\" stroke-opacity=\"0.24\" stroke-width=\"1\"/></g></svg>"
+_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16.0\" height=\"16.0\" viewBox=\"0 0 16.0 16.0\"><g opacity=\"0.4\"><circle cx=\"8\" cy=\"8\" r=\"7.5\" fill=\"#ffffff\" fill-opacity=\"0.08\" stroke=\"#ffffff\" stroke-opacity=\"0.24\" stroke-width=\"1.0\"/></g></svg>"
 
 [sub_resource type="DPITexture" id="DPITexture_pv0ur"]
-_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16.0\" height=\"16.0\" viewBox=\"0 0 16.0 16.0\"><rect x=\"0.5\" y=\"0.5\" width=\"15\" height=\"15\" rx=\"4.5\" fill=\"#ffffff\" fill-opacity=\"0.08\" stroke=\"#ffffff\" stroke-opacity=\"0.24\" stroke-width=\"1\"/></svg>"
+_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16.0\" height=\"16.0\" viewBox=\"0 0 16.0 16.0\"><rect x=\"0.5\" y=\"0.5\" width=\"15.0\" height=\"15.0\" rx=\"4.5\" fill=\"#ffffff\" fill-opacity=\"0.08\" stroke=\"#ffffff\" stroke-opacity=\"0.24\" stroke-width=\"1.0\"/></svg>"
 
 [sub_resource type="DPITexture" id="DPITexture_pfyb4"]
-_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16.0\" height=\"16.0\" viewBox=\"0 0 16.0 16.0\"><g opacity=\"0.4\"><rect x=\"0.5\" y=\"0.5\" width=\"15\" height=\"15\" rx=\"4.5\" fill=\"#ffffff\" fill-opacity=\"0.08\" stroke=\"#ffffff\" stroke-opacity=\"0.24\" stroke-width=\"1\"/></g></svg>"
+_source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16.0\" height=\"16.0\" viewBox=\"0 0 16.0 16.0\"><g opacity=\"0.4\"><rect x=\"0.5\" y=\"0.5\" width=\"15.0\" height=\"15.0\" rx=\"4.5\" fill=\"#ffffff\" fill-opacity=\"0.08\" stroke=\"#ffffff\" stroke-opacity=\"0.24\" stroke-width=\"1.0\"/></g></svg>"
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_fuwxt"]
 content_margin_left = 2.0
@@ -2090,7 +2090,6 @@ content_margin_top = 9.0
 content_margin_right = 12.0
 content_margin_bottom = 9.0
 bg_color = Color(0, 0, 0, 0)
-border_width_bottom = 1
 border_color = Color(0, 0, 0, 0)
 corner_detail = 1
 

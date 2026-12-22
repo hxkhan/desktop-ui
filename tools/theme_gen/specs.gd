@@ -7,15 +7,16 @@ const FONT_MEDIUM := "res://fonts/Inter-Medium.ttf"
 
 
 static func all() -> Array:
-	return [cupertino(false), cupertino(true), macos27(false), macos27(true), fluent(false), fluent(true)]
+	return [cupertino(false), cupertino(true), macos27(false), macos27(true), fluent(false), fluent(true),
+		adwaita(false), adwaita(true), material(false), material(true)]
 
 
 static func _ink(dark: bool, a: float) -> Color:
 	return Color(1, 1, 1, a) if dark else Color(0, 0, 0, a)
 
 
-## The original theme of this project: roomy iOS / iPadOS flavoured controls,
-## white bordered buttons and 8px corners.
+## The original theme of this project: iOS / iPadOS flavoured controls, white
+## bordered buttons and 8px corners, sized like the other desktop themes.
 static func cupertino(dark: bool) -> Dictionary:
 	var accent := Color("0a84ff") if dark else Color("007aff")
 	var text := Color("f2f2f7") if dark else Color("1a1a1a")
@@ -27,7 +28,7 @@ static func cupertino(dark: bool) -> Dictionary:
 		"name": "Cupertino Dark" if dark else "Cupertino Light",
 		"dark": dark,
 		"font_regular": FONT_REGULAR, "font_medium": FONT_MEDIUM,
-		"font_size": 16, "small_size": 13, "spacing": 6,
+		"font_size": 14, "small_size": 12, "spacing": 6,
 		"text": text,
 		"text2": Color(text, 0.6), "text3": Color(text, 0.33), "text_dis": Color(text, 0.3),
 		"accent": accent,
@@ -37,7 +38,7 @@ static func cupertino(dark: bool) -> Dictionary:
 		"sel_text": Color(accent, 0.28),
 		"style": "apple", "popup_glyph": "updown",
 		"focus_mode": "border", "focus_border": Color("3d9aff"), "focus_ring": Color("3d9aff"), "focus_w": 2,
-		"pad_h": 16, "pad_v": 8, "pad_h_small": 10,
+		"pad_h": 14, "pad_v": 6, "pad_h_small": 9,
 		"r_ctl": 8, "r_field": 8, "r_group": 8, "r_menu": 10, "r_window": 12, "r_row": 6, "r_glass": 8, "r_search": 8,
 		"btn": {
 			"bg": surface, "hover": Color("343436") if dark else Color("fafafa"),
@@ -54,13 +55,13 @@ static func cupertino(dark: bool) -> Dictionary:
 			"border": border, "shadow": Color(0, 0, 0, 0.06), "shadow_size": 3,
 			"clear": surface, "clear_border": border,
 		},
-		"check": {"size": 20, "radius": 3.5, "bg": surface, "border": accent},
-		"switch": {"w": 46, "h": 26, "knob_w": 22, "off": _ink(dark, 0.16)},
-		"field": {"bg": Color("1c1c1e") if dark else Color.WHITE, "border": Color("3a3a3c") if dark else Color("e0e0e0"), "dis_bg": _ink(dark, 0.04), "pad_h": 12},
+		"check": {"size": 18, "radius": 3.5, "bg": surface, "border": accent},
+		"switch": {"w": 40, "h": 24, "knob_w": 20, "off": _ink(dark, 0.16)},
+		"field": {"bg": Color("1c1c1e") if dark else Color.WHITE, "border": Color("3a3a3c") if dark else Color("e0e0e0"), "dis_bg": _ink(dark, 0.04), "pad_h": 10},
 		"caret_w": 2,
-		"slider": {"thick": 3, "knob_w": 18, "knob_h": 18, "knob": Color.WHITE, "knob_dis": Color("8e8e93") if dark else Color("ececec"), "knob_border": Color(0, 0, 0, 0.25)},
+		"slider": {"thick": 3, "knob_w": 16, "knob_h": 16, "knob": Color.WHITE, "knob_dis": Color("8e8e93") if dark else Color("ececec"), "knob_border": Color(0, 0, 0, 0.25)},
 		"track": Color("48484a") if dark else Color("d0d0d0"),
-		"row_sel": accent, "row_hover": _ink(dark, 0.05), "row_sel_font": Color.WHITE, "row_pad": 5, "menu_pad": 10,
+		"row_sel": accent, "row_hover": _ink(dark, 0.05), "row_sel_font": Color.WHITE, "row_pad": 4, "menu_pad": 8,
 		"tabs": {"sel": _ink(dark, 0.08), "hover": _ink(dark, 0.04), "sel_border": Color(0, 0, 0, 0), "sel_shadow": Color(0, 0, 0, 0), "font_sel": accent},
 		"menu": {
 			"bg": Color("2c2c2e") if dark else Color("f7f7f7"), "border": border,
@@ -69,7 +70,7 @@ static func cupertino(dark: bool) -> Dictionary:
 		"tooltip": {"bg": Color("3a3a3c") if dark else Color("f2f2f2"), "border": border, "font": text},
 		"group": Color("1c1c1e") if dark else Color("f7f7f7"),
 		"group_border": Color("2c2c2e") if dark else Color("e6e6e6"),
-		"group_pad_h": 16, "group_pad_v": 12,
+		"group_pad_h": 14, "group_pad_v": 8,
 		"bg": Color("000000") if dark else Color("ffffff"),
 		"window_border": _ink(dark, 0.12), "window_shadow": Color(0, 0, 0, 0.3),
 		"sidebar": Color("1c1c1e") if dark else Color("f2f2f7"), "sidebar_border": _ink(dark, 0.08),
@@ -77,7 +78,7 @@ static func cupertino(dark: bool) -> Dictionary:
 		"toolbar": Color("1c1c1e") if dark else Color("fafafa"), "toolbar_border": _ink(dark, 0.1),
 		"search": {"bg": _ink(dark, 0.07), "border": Color(0, 0, 0, 0), "shadow": Color(0, 0, 0, 0)},
 		"sep": _ink(dark, 0.1),
-		"title_h": 40,
+		"title_h": 36,
 	}
 
 
@@ -234,4 +235,155 @@ static func fluent(dark: bool) -> Dictionary:
 		"search": {"bg": control, "border": stroke, "shadow": clear},
 		"sep": _ink(dark, 0.08),
 		"title_h": 32,
+	}
+
+
+## GNOME (libadwaita): flat controls filled with a tenth of the text colour,
+## 9px corners, bold button labels, white cards on an off-white window, and
+## no borders anywhere. Its own font, Adwaita Sans, is Inter.
+static func adwaita(dark: bool) -> Dictionary:
+	var accent := Color("3584e4")
+	var text := Color.WHITE if dark else Color(0, 0, 0.02, 0.8)
+	var clear := Color(0, 0, 0, 0)
+	var window := Color("222226") if dark else Color("fafafb")
+	var view := Color("1d1d20") if dark else Color("ffffff")
+	var bar := Color("2e2e32") if dark else Color("ebebed")
+	var card := Color(1, 1, 1, 0.08) if dark else Color("ffffff")
+	var popover := Color("36363a") if dark else Color("ffffff")
+	var fill := _ink(dark, 0.1)
+	var edge := Color(0, 0, 0, 0.36) if dark else Color(0, 0, 0.02, 0.1)
+	return {
+		"id": "adwaita_dark" if dark else "adwaita_light",
+		"name": "Adwaita Dark" if dark else "Adwaita Light",
+		"dark": dark,
+		"font_regular": FONT_REGULAR, "font_medium": FONT_MEDIUM,
+		"font_size": 14, "small_size": 12, "spacing": 6,
+		"text": text,
+		"text2": Color(text, text.a * 0.6), "text3": Color(text, text.a * 0.45), "text_dis": Color(text, text.a * 0.4),
+		"accent": accent,
+		"accent_hi": accent.lightened(0.1), "accent_lo": accent.darkened(0.12),
+		"on_accent": Color.WHITE,
+		"danger": Color("ff938c") if dark else Color("c30000"),
+		"sel_text": Color(accent, 0.3),
+		"style": "adwaita", "popup_glyph": "chevron_down",
+		"focus_mode": "ring", "focus_border": accent, "focus_ring": Color(accent, 0.5), "focus_w": 2,
+		"pad_h": 12, "pad_v": 7, "pad_h_small": 8,
+		"r_ctl": 9, "r_field": 9, "r_group": 12, "r_menu": 12, "r_card": 15, "r_window": 15, "r_row": 6, "r_glass": 9, "r_search": 9,
+		"btn_font": "bold",
+		"btn": {
+			"bg": fill, "hover": _ink(dark, 0.15), "pressed": _ink(dark, 0.3), "dis": _ink(dark, 0.05),
+			"border": clear, "border_hover": clear, "border_dis": clear, "border_w": 0,
+			"font_hover": text, "font_pressed": text, "font_dis": Color(text, text.a * 0.4),
+			"shadow": clear,
+		},
+		"glass": {
+			"bg": fill, "hover": _ink(dark, 0.15), "pressed": _ink(dark, 0.3),
+			"border": clear, "shadow": clear, "shadow_size": 0,
+			"clear": Color(bar, 0.92), "clear_border": edge,
+		},
+		"check": {"size": 18, "radius": 5, "bg": clear, "border": _ink(dark, 0.3), "border_w": 1.8},
+		"switch": {"w": 42, "h": 24, "knob_w": 20, "off": _ink(dark, 0.15)},
+		"field": {"bg": fill, "border": clear, "dis_bg": _ink(dark, 0.05), "pad_h": 10},
+		"list": {"bg": view if not dark else Color(0, 0, 0, 0.16), "border": edge},
+		"caret_w": 1,
+		"slider": {"thick": 6, "knob_w": 18, "knob_h": 18, "knob": Color("d2d2d2") if dark else Color.WHITE, "knob_dis": Color("7a7a7e") if dark else Color("f0f0f0"), "knob_border": Color(0, 0, 0, 0.14)},
+		"track": _ink(dark, 0.15),
+		"row_sel": fill, "row_hover": _ink(dark, 0.07), "row_sel_font": text, "row_pad": 6, "menu_pad": 9,
+		"tabs": {"sel": fill, "hover": _ink(dark, 0.07), "sel_border": clear, "sel_shadow": clear, "font_sel": text},
+		"menu": {
+			"bg": popover, "border": edge,
+			"hover": fill, "font_hover": text, "shadow": Color(0, 0, 0, 0.18),
+		},
+		"tooltip": {"bg": Color(0.05, 0.05, 0.06, 0.9), "border": Color(1, 1, 1, 0.1), "font": Color.WHITE},
+		"group": card, "group_border": Color(1, 1, 1, 0.03) if dark else Color(0, 0, 0.02, 0.09),
+		"group_pad_h": 12, "group_pad_v": 6,
+		"bg": window,
+		"layer": view,
+		"window_border": Color(1, 1, 1, 0.12) if dark else Color(0, 0, 0, 0.16),
+		"window_shadow": Color(0, 0, 0, 0.42 if dark else 0.26),
+		"sidebar": bar, "sidebar_border": edge,
+		"detail": {"bg": window, "corners": [0, 15, 15, 0], "borders": [0, 0, 0, 0], "border": clear},
+		"toolbar": clear, "toolbar_border": clear,
+		"search": {"bg": fill, "border": clear, "shadow": clear},
+		"sep": Color(1, 1, 1, 0.1) if dark else Color(0, 0, 0.02, 0.12),
+		"title_h": 38,
+	}
+
+
+## Material 3 (Android, ChromeOS), in its baseline purple: fully rounded
+## buttons, tonal fills, outlined text fields, underlined tabs and surfaces
+## tinted with the primary colour. Sized at Material's compact density, for a
+## desktop. Its own font is Roboto; Inter stands in for it here.
+static func material(dark: bool) -> Dictionary:
+	var primary := Color("d0bcff") if dark else Color("6750a4")
+	var on_primary := Color("381e72") if dark else Color.WHITE
+	var surface := Color("141218") if dark else Color("fef7ff")
+	var low := Color("1d1b20") if dark else Color("f7f2fa")
+	var container := Color("211f26") if dark else Color("f3edf7")
+	var high := Color("2b2930") if dark else Color("ece6f0")
+	var highest := Color("36343b") if dark else Color("e6e0e9")
+	var on_surface := Color("e6e0e9") if dark else Color("1d1b20")
+	var variant := Color("cac4d0") if dark else Color("49454f")
+	var outline := Color("938f99") if dark else Color("79747e")
+	var outline_soft := Color("49454f") if dark else Color("cac4d0")
+	var tonal := Color("4a4458") if dark else Color("e8def8")
+	var on_tonal := Color("e8def8") if dark else Color("1d192b")
+	var clear := Color(0, 0, 0, 0)
+	return {
+		"id": "material_dark" if dark else "material_light",
+		"name": "Material 3 Dark" if dark else "Material 3 Light",
+		"dark": dark,
+		"font_regular": FONT_REGULAR, "font_medium": FONT_MEDIUM,
+		"font_size": 14, "small_size": 12, "spacing": 8,
+		"text": on_surface,
+		"text2": variant, "text3": outline, "text_dis": Color(on_surface, 0.38),
+		"accent": primary,
+		# A state layer of the label's colour: 8% on hover, 12% when pressed.
+		"accent_hi": primary.blend(Color(on_primary, 0.08)), "accent_lo": primary.blend(Color(on_primary, 0.14)),
+		"on_accent": on_primary,
+		"danger": Color("f2b8b5") if dark else Color("b3261e"),
+		"sel_text": Color(primary, 0.3),
+		"style": "material", "popup_glyph": "chevron_down",
+		"focus_mode": "border", "focus_border": primary, "focus_ring": primary, "focus_w": 2,
+		"pad_h": 18, "pad_v": 7, "pad_h_small": 9,
+		"r_ctl": 100, "r_field": 4, "r_group": 12, "r_menu": 4, "r_menu_row": 0, "r_card": 28, "r_window": 12, "r_row": 100, "r_glass": 100, "r_search": 100,
+		"btn_font": "medium",
+		"tab_style": "underline",
+		"btn": {
+			"bg": tonal, "hover": tonal.blend(Color(on_tonal, 0.08)), "pressed": tonal.blend(Color(on_tonal, 0.14)),
+			"dis": Color(on_surface, 0.12),
+			"border": clear, "border_hover": clear, "border_dis": clear, "border_w": 0,
+			"font": on_tonal, "font_hover": on_tonal, "font_pressed": on_tonal, "font_dis": Color(on_surface, 0.38),
+			"shadow": clear,
+		},
+		"glass": {
+			"bg": high, "hover": highest, "pressed": highest.blend(Color(on_surface, 0.1)),
+			"border": clear, "shadow": clear, "shadow_size": 0,
+			"clear": Color(container, 0.94), "clear_border": clear,
+		},
+		"check": {"size": 18, "radius": 2, "bg": clear, "border": variant, "border_w": 1.8},
+		"switch": {"kind": "material", "w": 44, "h": 26, "knob_w": 0, "off": highest, "outline": outline},
+		"field": {"bg": clear, "border": outline, "dis_bg": Color(on_surface, 0.04), "pad_h": 12},
+		"list": {"bg": surface, "border": outline_soft},
+		"caret_w": 1,
+		"slider": {"thick": 4, "knob_w": 18, "knob_h": 18, "knob": primary, "knob_dis": outline, "knob_border": clear},
+		"track": highest, "progress_track": tonal,
+		"row_sel": tonal, "row_hover": Color(on_surface, 0.08), "row_sel_font": on_surface, "row_pad": 6, "menu_pad": 12,
+		"tabs": {"sel": clear, "hover": Color(on_surface, 0.08), "sel_border": clear, "sel_shadow": clear, "font_sel": primary},
+		"menu": {
+			"bg": container, "card": high, "border": clear,
+			"hover": Color(on_surface, 0.08), "font_hover": on_surface, "shadow": Color(0, 0, 0, 0.28),
+		},
+		"tooltip": {"bg": Color("e6e0e9") if dark else Color("322f35"), "border": clear, "font": Color("322f35") if dark else Color("f5eff7")},
+		"group": low, "group_border": Color(outline_soft, 0.55),
+		"group_pad_h": 16, "group_pad_v": 8,
+		"bg": surface,
+		"window_border": Color(1, 1, 1, 0.12) if dark else Color(0, 0, 0, 0.16),
+		"window_shadow": Color(0, 0, 0, 0.42 if dark else 0.26),
+		"sidebar": low, "sidebar_border": clear,
+		"detail": {"bg": surface, "corners": [0, 12, 12, 0], "borders": [0, 0, 0, 0], "border": clear},
+		"toolbar": clear, "toolbar_border": clear,
+		"search": {"bg": high, "border": clear, "shadow": clear},
+		"sep": outline_soft,
+		"title_h": 38,
 	}

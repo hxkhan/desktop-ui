@@ -22,6 +22,10 @@ const THEMES := [
 	{"id": "fluent_dark", "name": "Windows 11 · Dark", "win": true, "wall": ["061b4a", "123e9c", "3f7fe0", "030a22"]},
 	{"id": "cupertino_light", "name": "Cupertino · Light", "wall": ["3b3b3b", "444444", "505050", "333333"]},
 	{"id": "cupertino_dark", "name": "Cupertino · Dark", "wall": ["101012", "17171a", "202024", "0a0a0c"]},
+	{"id": "adwaita_light", "name": "Adwaita · Light", "win": true, "wall": ["1a5fb4", "62a0ea", "d5e6fb", "123f7c"]},
+	{"id": "adwaita_dark", "name": "Adwaita · Dark", "win": true, "wall": ["16103a", "3a2f8a", "7d6fd8", "090620"]},
+	{"id": "material_light", "name": "Material 3 · Light", "win": true, "wall": ["5a3fb0", "9a80e8", "ece2ff", "33207a"]},
+	{"id": "material_dark", "name": "Material 3 · Dark", "win": true, "wall": ["1c1238", "44307e", "8f74d6", "0b0718"]},
 ]
 
 const SCREENS := [
@@ -82,11 +86,17 @@ static func paint_wallpaper(rect: ColorRect, info: Dictionary) -> void:
 
 
 ## The theme to start on: the one for the system this runs on (in a browser,
-## the visitor's system), in its light or dark mode. Windows gets Windows 11;
-## everything else gets macOS 27.
+## the visitor's system), in its light or dark mode. Windows gets Windows 11,
+## Linux gets Adwaita, Android gets Material 3 and everything else macOS 27.
 static func system_theme() -> int:
-	var windows := OS.get_name() == "Windows" or OS.has_feature("web_windows")
-	var id := ("fluent_" if windows else "macos27_") + ("dark" if system_dark() else "light")
+	var family := "macos27_"
+	if OS.get_name() == "Windows" or OS.has_feature("web_windows"):
+		family = "fluent_"
+	elif OS.get_name() == "Android" or OS.has_feature("web_android"):
+		family = "material_"
+	elif OS.get_name() in ["Linux", "FreeBSD", "NetBSD", "OpenBSD", "BSD"] or OS.has_feature("web_linuxbsd"):
+		family = "adwaita_"
+	var id := family + ("dark" if system_dark() else "light")
 	for i in THEMES.size():
 		if THEMES[i].id == id:
 			return i
