@@ -21,9 +21,13 @@ const UI := preload("res://showcase/ui.gd")
 const Stage := preload("res://showcase/stage.gd")
 const Explorer := preload("res://explorer/explorer.gd")
 const Frame := preload("res://native/window_chrome.gd")
+const Look := preload("res://apps/look.gd")
+const App := preload("res://apps/app.gd")
+const Calculator := preload("res://apps/calculator/calculator.gd")
+const Settings := preload("res://apps/settings/settings.gd")
 const THEMES := Stage.THEMES
 const SCREENS := Stage.SCREENS
-const PANEL_SIZE := Vector2i(300, 414)
+const PANEL_SIZE := Vector2i(300, 494)
 const STAGE_SIZE := Vector2i(1280, 800)
 
 var _theme_index := 0
@@ -68,6 +72,13 @@ func _ready() -> void:
 	if args.has("shot") or args.has("shot-all"):
 		_popup = args.get("popup", "default")
 	if two_windows:
+		# The apps opened from here share the look picked here, and can change
+		# it (the Settings app); none of it is saved from the showcase.
+		Look.persist = false
+		Look.start()
+		Look.set_theme_id(THEMES[_theme_index].id)
+		Look.win = _win
+		add_to_group(Look.GROUP)
 		_open_stage()
 		_build_panel()
 		return
@@ -173,27 +184,55 @@ func _open_stage() -> void:
 ## The selectors, laid out as a small settings window.
 func _build_panel() -> void:
 	theme = load("res://themes/fluent_%s.tres" % ("dark" if Stage.system_dark() else "light"))
+	if _chrome:
+		_chrome.queue_free()
 	var selectors := Stage.make_selectors(theme, _theme_index, _screen_index, _win, func(what: String, i: int) -> void:
 		match what:
 			"theme": _theme_index = i
 			"win": _win = i == 1
-			"screen": _screen_index = i
+			"screen":
+				_screen_index = i
+				_stage.show_state(_theme_index, _screen_index, _win)
+				return
 		_apply())
-	# The real file explorer, in the theme and layout chosen here. It works on
-	# real files, so it is a window of its own and not one of the screens.
-	var explorer := Button.new()
-	explorer.text = "Open File Explorer"
-	explorer.icon = UI.icon(theme, "folder", "Icons")
-	explorer.tooltip_text = "The real file explorer, in this theme and OS style"
-	explorer.pressed.connect(_open_explorer)
-	var rows := UI.vbox([selectors, UI.spacer(Vector2(0, 8)), explorer], 6)
+	# The apps built with these themes, in the theme and layout chosen here.
+	# They are real (the explorer works on real files), so each is a window
+	# of its own and not one of the screens.
+	var apps := UI.vbox([UI.label("Apps", "CaptionLabel")], 6)
+	for a in [
+		["File Explorer", "folder", "Browses the real files on this computer", _open_explorer],
+		["Calculator", "calculator", "Standard and scientific, with memory and history", _open_app.bind(Calculator, Vector2i(332, 580))],
+		["Settings", "gear", "Changes the theme, accent colour and text size of everything here", _open_app.bind(Settings, Vector2i(960, 660))],
+	]:
+		var b := Button.new()
+		b.text = a[0]
+		b.icon = UI.icon(theme, a[1], "Icons")
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.tooltip_text = a[2]
+		b.pressed.connect(a[3])
+		apps.add_child(b)
+	var rows := UI.vbox([selectors, UI.spacer(Vector2(0, 6)), apps], 6)
 	var root := UI.panel("WindowBackground", UI.margin(rows, 16, 14, 16, 16))
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(root)
 	_chrome = root
 
 
+## A selector changed: everything that is open follows.
 func _apply() -> void:
+	Look.set_theme_id(THEMES[_theme_index].id)
+	Look.win = _win
+	Look.announce(get_tree())
+
+
+## The look changed, here or in the Settings app.
+func _look_changed() -> void:
+	var index := _index_of(THEMES, Look.theme_id())
+	if index >= 0 and (index != _theme_index or Look.win != _win):
+		# Changed elsewhere: the selectors must show it.
+		_theme_index = index
+		_win = Look.win
+		_build_panel()
 	_stage.show_state(_theme_index, _screen_index, _win)
 	Explorer.restyle(self, THEMES[_theme_index].id, _win)
 
@@ -206,6 +245,12 @@ func _open_explorer() -> void:
 	var at := DisplayServer.window_get_position(id) + Vector2i(step, step)
 	var room := DisplayServer.window_get_size(id) - Vector2i(120, 120)
 	Explorer.open_hosted(self, THEMES[_theme_index].id, _win, at, Vector2i(mini(1100, room.x), mini(720, room.y)))
+
+
+func _open_app(script: Script, size_: Vector2i) -> void:
+	var id := _stage.get_window().get_window_id()
+	var step := 40 * (1 + get_tree().get_nodes_in_group(Look.GROUP).size() % 5)
+	App.open(self, script, DisplayServer.window_get_position(id) + Vector2i(step + 40, step), size_)
 
 
 func _args() -> Dictionary:

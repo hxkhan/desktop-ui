@@ -1,7 +1,7 @@
 extends RefCounted
 ## Builds a complete Theme from a spec dictionary (see specs.gd).
 ## Every built-in Control type is covered, plus a set of type variations:
-##   Buttons : PrimaryButton, DangerButton, FlatButton, GlassButton
+##   Buttons : PrimaryButton, ToggleButton, DangerButton, SubtleButton, TintButton, FlatButton, GlassButton
 ##   Panels  : WindowFrame, WindowPanel, WindowBody, ContentPanel, DetailPanel,
 ##             SidebarPanel, ToolbarPanel, GroupBox, GlassPanel, GlassBar,
 ##             SearchBox, SegmentedBar, CardPanel
@@ -15,6 +15,9 @@ const CLEAR := Color(0, 0, 0, 0)
 
 ## 16x16 line glyphs (stroke only).
 const GLYPHS := {
+	"backspace": '<path d="M6 3.5h6.5a1.5 1.5 0 011.5 1.5v6a1.5 1.5 0 01-1.5 1.5H6L2 8z"/><path d="M7.8 6.3l3.4 3.4M11.2 6.3L7.8 9.7"/>',
+	"calculator": '<rect x="3.5" y="2" width="9" height="12" rx="1.6"/><path d="M5.8 5h4.4"/><path d="M5.9 8.1h.01M8 8.1h.01M10.1 8.1h.01M5.9 11h.01M8 11h.01M10.1 11h.01" stroke-width="1.7"/>',
+	"text_size": '<path d="M2 12.5l3.2-8h.6l3.2 8M3.2 9.8h4.6"/><path d="M10.2 12.5l1.9-4.6h.4l1.9 4.6M10.9 10.9h3"/>',
 	"chevron_down": '<path d="M4 6l4 4 4-4"/>',
 	"chevron_up": '<path d="M4 10l4-4 4 4"/>',
 	"chevron_right": '<path d="M6 4l4 4-4 4"/>',
@@ -256,6 +259,24 @@ func _buttons() -> void:
 	k.st("ToggleButton", "pressed", _button_box(S.accent, CLEAR, false, no_b))
 	k.st("ToggleButton", "hover_pressed", _button_box(S.accent_hi, CLEAR, false, no_b))
 	k.co_many("ToggleButton", ["font_pressed_color", "font_hover_pressed_color", "icon_pressed_color", "icon_hover_pressed_color"], S.on_accent)
+
+	# Quiet filled button with no outline, for secondary keys and actions,
+	# and one tinted with the accent, for the ones that stand out a little.
+	k.variation("SubtleButton", "Button")
+	k.st("SubtleButton", "normal", _button_box(ink(0.055), CLEAR, false, no_b))
+	k.st("SubtleButton", "hover", _button_box(ink(0.09), CLEAR, false, no_b))
+	k.st_many("SubtleButton", ["pressed", "hover_pressed"], _button_box(ink(0.14), CLEAR, false, no_b))
+	k.st("SubtleButton", "disabled", _button_box(ink(0.03), CLEAR, false, no_b))
+	k.co_many("SubtleButton", ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"], S.text)
+	k.variation("TintButton", "Button")
+	# Stronger where the ordinary button is already tinted (Material).
+	var tint: float = S.get("tint_strength", 0.15)
+	k.st("TintButton", "normal", _button_box(Color(S.accent, tint), CLEAR, false, no_b))
+	k.st("TintButton", "hover", _button_box(Color(S.accent, tint + 0.07), CLEAR, false, no_b))
+	k.st_many("TintButton", ["pressed", "hover_pressed"], _button_box(Color(S.accent, tint + 0.15), CLEAR, false, no_b))
+	k.st("TintButton", "disabled", _button_box(Color(S.accent, tint * 0.5), CLEAR, false, no_b))
+	var tint_ink: Color = S.accent.lerp(S.text, 0.35)
+	k.co_many("TintButton", ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color"], tint_ink)
 
 	k.variation("DangerButton", "Button")
 	k.co_many("DangerButton", ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"], S.danger)

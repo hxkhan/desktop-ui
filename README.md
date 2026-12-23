@@ -1,7 +1,9 @@
 # desktop-ui
 
 A showcase of desktop themes for Godot 4. Each theme styles every built-in
-control and comes in a light and a dark variant.
+control and comes in a light and a dark variant. Three working apps are built
+with them: a [file explorer](#file-explorer), a [calculator](#calculator) and a
+[settings app](#settings) that restyles all of them while they run.
 
 **[Try it in your browser](https://hxkhan.github.io/desktop-ui/)**
 
@@ -44,7 +46,7 @@ Besides the built-in controls, the themes define these type variations
 
 | Kind | Variations |
 | --- | --- |
-| Buttons | `PrimaryButton`, `ToggleButton`, `DangerButton`, `FlatButton`, `GlassButton` |
+| Buttons | `PrimaryButton`, `ToggleButton`, `DangerButton`, `SubtleButton`, `TintButton`, `FlatButton`, `GlassButton` |
 | Panels | `WindowFrame`, `WindowPanel`, `WindowBackground`, `WindowBody`, `ContentPanel`, `LayerPanel`, `DetailPanel`, `SidebarPanel`, `ToolbarPanel`, `GroupBox`, `GlassPanel`, `GlassBar`, `SearchBox`, `SegmentedBar`, `CardPanel` |
 | Text | `HeaderLarge`, `HeaderMedium`, `HeaderSmall`, `TitleLabel`, `SectionLabel`, `SecondaryLabel`, `CaptionLabel` |
 | Inputs | `BareLineEdit`, `SidebarTree`, `SidebarList`, `PlainTree`, `FileTree`, `PlainList` |
@@ -104,6 +106,10 @@ selectors, plus the demo screens:
 - **OS style**: macOS or Windows window chrome and layouts. Settings becomes
   System Settings or Windows Settings, Files becomes Finder or File Explorer,
   and Dialogs switches between macOS alerts and Windows content dialogs.
+
+On Windows the selectors are a small control panel beside the showcase window,
+with buttons that open the three apps in the theme and OS style picked there.
+Whatever the Settings app then changes, the showcase follows too.
 
 Any theme can be combined with either OS style. The demo screens are: **Controls** (every control), **Settings**, **Files**,
 **Dialogs** (menus, alerts, real embedded windows, file and colour pickers) and
@@ -302,6 +308,84 @@ folder in the tree to pin it.
 
 Not there yet: permissions, archives other than ZIP, browsing the network for
 computers, and dragging files out on macOS and Linux.
+
+## Calculator
+
+`apps/calculator/` is a calculator with a standard and a scientific keypad.
+
+```
+godot --path . res://apps/calculator/calculator.tscn
+```
+
+![Calculator, scientific with history](screenshots/calculator_macos27_light.png)
+![Calculator](screenshots/calculator_fluent_dark.png)
+
+- It works out the whole line with the usual order of operations, and shows
+  what the line comes to so far while you type.
+- Scientific adds brackets, powers, roots, factorials, logarithms, π, e and
+  the trigonometric functions with their inverses (**2nd**), in degrees or
+  radians.
+- Percentages work as on a desk calculator: `200 + 10 %` is 220.
+- Memory (MC, MR, M+, M−, MS) and a history of past calculations; click one
+  to use its result. Both are kept between runs.
+- The window grows and shrinks with the keypad and the history panel, and a
+  long line shrinks its text to fit.
+
+| Key | Action |
+| --- | --- |
+| 0–9 . + - * / ^ % ! ( ) | Type |
+| Enter or = | Work it out |
+| Backspace | Delete the last key |
+| Esc or Delete | Clear |
+| p, e, s, c, t, l, r | π, e, sin, cos, tan, ln, √ |
+| Ctrl+C / Ctrl+V | Copy the result / paste a number or a sum |
+| Ctrl+H | History |
+
+`tools/test_calculator.gd` (headless) checks the arithmetic.
+
+## Settings
+
+`apps/settings/` is a settings app whose settings are real.
+
+```
+godot --path . res://apps/settings/settings.tscn
+```
+
+![Settings](screenshots/settings_app_fluent_light.png)
+![Settings, with another accent colour](screenshots/settings_app_macos27_dark.png)
+
+- **Appearance** changes the look every app here shares, while they are open:
+  the theme, light, dark or following the system, where the window buttons
+  sit, the accent colour and the text size.
+- **Calculator** and **File Explorer** hold those apps' options and open them.
+- **System** lists this machine's details and **About** this project's.
+- The search box finds a setting on any page.
+
+The look is saved in `user://look.cfg`. An accent colour or text size other
+than a theme's own is not a saved `.tres`: the theme is built again from its
+spec in `tools/theme_gen/specs.gd`, at run time, with that colour and size.
+Material 3 moves its whole palette to the new hue; the other themes change
+their accent and what derives from it.
+
+### Building an app on the themes
+
+`apps/app.gd` is what the calculator and the settings app extend. It gives an
+app a window in the shared look, with its own title bar and buttons on
+Windows in either layout, and redraws it when the look changes:
+
+```gdscript
+extends "res://apps/app.gd"
+
+func _init() -> void:
+	app_title = "Notes"
+	app_glyph = "pencil"
+
+func build(ctx: Dictionary) -> Control:
+	return UI.margin(TextEdit.new(), 12, 4, 12, 12)
+```
+
+`tools/test_apps.gd` (needs a window) drives both apps with simulated mouse
+and keyboard input.
 
 ## Editing themes
 

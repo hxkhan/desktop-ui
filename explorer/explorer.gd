@@ -26,6 +26,7 @@ const MADE := {"copy": "Copy", "zip": "Compress", "unzip": "Extract"}
 const FOLDER_TINT := Color("e8a33d")
 
 const PREFS := "user://explorer.cfg"
+const Look := preload("res://apps/look.gd")
 const SEARCH_LIMIT := 1000
 const THEMES := [
 	["macos27_light", "macOS 27 Light"], ["macos27_dark", "macOS 27 Dark"],
@@ -152,6 +153,7 @@ var _watch: Timer
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	add_to_group(Look.GROUP)
 	var first := _start_tabs.is_empty()
 	if get_window() == get_tree().root:
 		# Closing the first window must not end the app while others are open.
@@ -173,6 +175,8 @@ func _ready() -> void:
 		var dark := DisplayServer.is_dark_mode_supported() and DisplayServer.is_dark_mode()
 		_theme_id = ("adwaita_" if linux else "fluent_" if _win else "macos27_") + ("dark" if dark else "light")
 		_load_prefs()
+		if _use_prefs:
+			Look.start()
 	if args.has("theme"):
 		_theme_id = args.theme
 	if args.has("os"):
@@ -306,7 +310,8 @@ func _save_prefs() -> void:
 func _build() -> void:
 	_building = true
 	var keep := _selected_names()
-	theme = load("res://themes/%s.tres" % _theme_id)
+	# With the accent colour and text size chosen in the Settings app.
+	theme = Look.theme_for(_theme_id)
 	if _root:
 		_root.queue_free()
 	_place_paths.clear()
@@ -1001,6 +1006,29 @@ static func open_hosted(host: Node, theme_id: String, windows_layout: bool, at: 
 	# Added once the window exists, so that the frame can take hold of it.
 	window.add_child(explorer)
 	return explorer
+
+
+## The look the apps share was changed in the Settings app: follow it.
+func _look_changed() -> void:
+	_theme_id = Look.theme_id()
+	_win = Look.win
+	_save_prefs()
+	_build()
+
+
+## One of the options the Settings app offers was changed there.
+func option_changed(key: String, value: Variant) -> void:
+	match key:
+		"mode":
+			_view = value
+		"hidden":
+			_show_hidden = value
+		"preview":
+			_show_preview = value
+		"search_subfolders":
+			_recursive = value
+	_build()
+	_refresh()
 
 
 ## Shows every open window in another theme and layout.

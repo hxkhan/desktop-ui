@@ -11,14 +11,48 @@ static func all() -> Array:
 		adwaita(false), adwaita(true), material(false), material(true)]
 
 
+## The spec of one theme by id, such as "fluent_dark". `tint` replaces its
+## accent colour and `bigger` is added to its text sizes, for an app that
+## lets these be chosen; a theme built this way is not saved.
+static func by_id(id: String, tint: Variant = null, bigger: int = 0) -> Dictionary:
+	var dark := id.ends_with("_dark")
+	var spec := {}
+	match id.get_slice("_", 0):
+		"cupertino": spec = cupertino(dark, tint)
+		"macos27": spec = macos27(dark, tint)
+		"fluent": spec = fluent(dark, tint)
+		"adwaita": spec = adwaita(dark, tint)
+		"material": spec = material(dark, tint)
+	if not spec.is_empty() and bigger != 0:
+		spec.font_size += bigger
+		spec.small_size += bigger
+		if spec.has("title_size"):
+			spec.title_size += bigger * 2
+	return spec
+
+
+## The label colour that reads on a fill of `c`.
+static func _on(c: Color) -> Color:
+	return Color.BLACK if c.get_luminance() > 0.55 else Color.WHITE
+
+
+## `c` moved to the hue of `like`, keeping its own strength and brightness.
+static func _hue(c: Color, like: Variant) -> Color:
+	if like == null:
+		return c
+	return Color.from_hsv((like as Color).h, c.s, c.v, c.a)
+
+
 static func _ink(dark: bool, a: float) -> Color:
 	return Color(1, 1, 1, a) if dark else Color(0, 0, 0, a)
 
 
 ## The original theme of this project: iOS / iPadOS flavoured controls, white
 ## bordered buttons and 8px corners, sized like the other desktop themes.
-static func cupertino(dark: bool) -> Dictionary:
+static func cupertino(dark: bool, tint: Variant = null) -> Dictionary:
 	var accent := Color("0a84ff") if dark else Color("007aff")
+	if tint != null:
+		accent = tint
 	var text := Color("f2f2f7") if dark else Color("1a1a1a")
 	var border := Color("3a3a3c") if dark else Color("d9d9d9")
 	var border_hi := Color("48484a") if dark else Color("d0d0d0")
@@ -33,7 +67,7 @@ static func cupertino(dark: bool) -> Dictionary:
 		"text2": Color(text, 0.6), "text3": Color(text, 0.33), "text_dis": Color(text, 0.3),
 		"accent": accent,
 		"accent_hi": accent.lightened(0.12), "accent_lo": accent.darkened(0.1),
-		"on_accent": Color.WHITE,
+		"on_accent": Color.WHITE if tint == null else _on(accent),
 		"danger": Color("ff453a") if dark else Color("ff3b30"),
 		"sel_text": Color(accent, 0.28),
 		"style": "apple", "popup_glyph": "updown",
@@ -84,8 +118,10 @@ static func cupertino(dark: bool) -> Dictionary:
 
 ## macOS 27 "Golden Gate": Liquid Glass era. Capsule controls with tinted fills,
 ## an edge-to-edge sidebar, glass toolbar buttons and compact 13px type.
-static func macos27(dark: bool) -> Dictionary:
+static func macos27(dark: bool, tint: Variant = null) -> Dictionary:
 	var accent := Color("0091ff") if dark else Color("0088ff")
+	if tint != null:
+		accent = tint
 	var text := Color(1, 1, 1, 0.88) if dark else Color(0, 0, 0, 0.86)
 	var clear := Color(0, 0, 0, 0)
 	return {
@@ -98,7 +134,7 @@ static func macos27(dark: bool) -> Dictionary:
 		"text2": _ink(dark, 0.55), "text3": _ink(dark, 0.3), "text_dis": _ink(dark, 0.28),
 		"accent": accent,
 		"accent_hi": accent.lightened(0.1), "accent_lo": accent.darkened(0.12),
-		"on_accent": Color.WHITE,
+		"on_accent": Color.WHITE if tint == null else _on(accent),
 		"danger": Color("ff4245") if dark else Color("ff383c"),
 		"sel_text": Color(accent, 0.3),
 		"style": "apple", "popup_glyph": "updown",
@@ -160,8 +196,11 @@ static func macos27(dark: bool) -> Dictionary:
 
 ## Windows 11 (Fluent 2 / WinUI 3): Mica window, 4px corners, bordered
 ## controls, accent underlines and the system Segoe UI Variable font.
-static func fluent(dark: bool) -> Dictionary:
+static func fluent(dark: bool, tint: Variant = null) -> Dictionary:
 	var accent := Color("60cdff") if dark else Color("005fb8")
+	if tint != null:
+		# Fluent's dark mode uses a light tone of the accent, with dark labels.
+		accent = Color.from_hsv(tint.h, minf(tint.s, 0.62), 1.0) if dark else tint
 	var text := Color(1, 1, 1, 1.0) if dark else Color(0, 0, 0, 0.9)
 	var clear := Color(0, 0, 0, 0)
 	var stroke := Color(1, 1, 1, 0.09) if dark else Color(0, 0, 0, 0.09)
@@ -179,7 +218,7 @@ static func fluent(dark: bool) -> Dictionary:
 		"text2": _ink(dark, 0.79 if dark else 0.61), "text3": _ink(dark, 0.54 if dark else 0.45), "text_dis": _ink(dark, 0.36),
 		"accent": accent,
 		"accent_hi": Color(accent, 0.9), "accent_lo": Color(accent, 0.8),
-		"on_accent": Color.BLACK if dark else Color.WHITE,
+		"on_accent": _on(accent),
 		"danger": Color("ff99a4") if dark else Color("c42b1c"),
 		"sel_text": Color(accent, 0.35),
 		"style": "fluent", "popup_glyph": "chevron_down",
@@ -241,8 +280,10 @@ static func fluent(dark: bool) -> Dictionary:
 ## GNOME (libadwaita): flat controls filled with a tenth of the text colour,
 ## 9px corners, bold button labels, white cards on an off-white window, and
 ## no borders anywhere. Its own font, Adwaita Sans, is Inter.
-static func adwaita(dark: bool) -> Dictionary:
+static func adwaita(dark: bool, tint: Variant = null) -> Dictionary:
 	var accent := Color("3584e4")
+	if tint != null:
+		accent = tint
 	var text := Color.WHITE if dark else Color(0, 0, 0.02, 0.8)
 	var clear := Color(0, 0, 0, 0)
 	var window := Color("222226") if dark else Color("fafafb")
@@ -262,7 +303,7 @@ static func adwaita(dark: bool) -> Dictionary:
 		"text2": Color(text, text.a * 0.6), "text3": Color(text, text.a * 0.45), "text_dis": Color(text, text.a * 0.4),
 		"accent": accent,
 		"accent_hi": accent.lightened(0.1), "accent_lo": accent.darkened(0.12),
-		"on_accent": Color.WHITE,
+		"on_accent": Color.WHITE if tint == null else _on(accent),
 		"danger": Color("ff938c") if dark else Color("c30000"),
 		"sel_text": Color(accent, 0.3),
 		"style": "adwaita", "popup_glyph": "chevron_down",
@@ -314,20 +355,21 @@ static func adwaita(dark: bool) -> Dictionary:
 ## buttons, tonal fills, outlined text fields, underlined tabs and surfaces
 ## tinted with the primary colour. Sized at Material's compact density, for a
 ## desktop. Its own font is Roboto; Inter stands in for it here.
-static func material(dark: bool) -> Dictionary:
-	var primary := Color("d0bcff") if dark else Color("6750a4")
-	var on_primary := Color("381e72") if dark else Color.WHITE
-	var surface := Color("141218") if dark else Color("fef7ff")
-	var low := Color("1d1b20") if dark else Color("f7f2fa")
-	var container := Color("211f26") if dark else Color("f3edf7")
-	var high := Color("2b2930") if dark else Color("ece6f0")
-	var highest := Color("36343b") if dark else Color("e6e0e9")
-	var on_surface := Color("e6e0e9") if dark else Color("1d1b20")
-	var variant := Color("cac4d0") if dark else Color("49454f")
-	var outline := Color("938f99") if dark else Color("79747e")
-	var outline_soft := Color("49454f") if dark else Color("cac4d0")
-	var tonal := Color("4a4458") if dark else Color("e8def8")
-	var on_tonal := Color("e8def8") if dark else Color("1d192b")
+static func material(dark: bool, tint: Variant = null) -> Dictionary:
+	# Every tone of the palette follows the accent's hue.
+	var primary := _hue(Color("d0bcff") if dark else Color("6750a4"), tint)
+	var on_primary := (Color("381e72") if dark else Color.WHITE) if tint == null else (_hue(Color("381e72"), tint) if dark else Color.WHITE)
+	var surface := _hue(Color("141218") if dark else Color("fef7ff"), tint)
+	var low := _hue(Color("1d1b20") if dark else Color("f7f2fa"), tint)
+	var container := _hue(Color("211f26") if dark else Color("f3edf7"), tint)
+	var high := _hue(Color("2b2930") if dark else Color("ece6f0"), tint)
+	var highest := _hue(Color("36343b") if dark else Color("e6e0e9"), tint)
+	var on_surface := _hue(Color("e6e0e9") if dark else Color("1d1b20"), tint)
+	var variant := _hue(Color("cac4d0") if dark else Color("49454f"), tint)
+	var outline := _hue(Color("938f99") if dark else Color("79747e"), tint)
+	var outline_soft := _hue(Color("49454f") if dark else Color("cac4d0"), tint)
+	var tonal := _hue(Color("4a4458") if dark else Color("e8def8"), tint)
+	var on_tonal := _hue(Color("e8def8") if dark else Color("1d192b"), tint)
 	var clear := Color(0, 0, 0, 0)
 	return {
 		"id": "material_dark" if dark else "material_light",
@@ -337,6 +379,7 @@ static func material(dark: bool) -> Dictionary:
 		"font_size": 14, "small_size": 12, "spacing": 8,
 		"text": on_surface,
 		"text2": variant, "text3": outline, "text_dis": Color(on_surface, 0.38),
+		"tint_strength": 0.36,
 		"accent": primary,
 		# A state layer of the label's colour: 8% on hover, 12% when pressed.
 		"accent_hi": primary.blend(Color(on_primary, 0.08)), "accent_lo": primary.blend(Color(on_primary, 0.14)),

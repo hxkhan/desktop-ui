@@ -9,6 +9,7 @@ extends Control
 
 const UI := preload("res://showcase/ui.gd")
 const Frame := preload("res://native/window_chrome.gd")
+const Look := preload("res://apps/look.gd")
 const TrafficLights := preload("res://showcase/traffic_lights.gd")
 const CaptionButtons := preload("res://showcase/caption_buttons.gd")
 ## How much of the top of a macOS-style window moves it, where no control is
@@ -188,7 +189,8 @@ func show_state(theme_: int, screen: int, windows_layout: bool) -> void:
 
 func rebuild() -> void:
 	var info: Dictionary = THEMES[theme_index]
-	theme = load("res://themes/%s.tres" % info.id)
+	# With the accent colour and text size chosen in the Settings app, if any.
+	theme = Look.theme_for(info.id)
 	paint_wallpaper(_wallpaper, info)
 	get_window().title = "%s · %s" % [SCREENS[screen_index].name, info.name]
 	if _content:
