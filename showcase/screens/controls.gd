@@ -102,7 +102,9 @@ static func _text(theme: Theme) -> Control:
 	ro.editable = false
 	var edit := TextEdit.new()
 	edit.text = "Multi-line text.\nThe quick brown fox jumps over\nthe lazy dog and keeps running\nuntil the scroll bar appears."
-	edit.custom_minimum_size = Vector2(0, 70)
+	# Tall enough for three whole lines, whatever the theme's text size.
+	var line := theme.get_font("font", "TextEdit").get_height(theme.get_font_size("font_size", "TextEdit")) + theme.get_constant("line_spacing", "TextEdit")
+	edit.custom_minimum_size = Vector2(0, floorf(line * 3.0 + theme.get_stylebox("normal", "TextEdit").get_minimum_size().y) - 3.0)
 	return _card("Text Input", UI.vbox([
 		UI.hbox([UI.expand(name), UI.expand(mail)]),
 		UI.hbox([UI.expand(UI.search_box(theme)), spin, UI.expand(ro)]),
@@ -203,7 +205,8 @@ static func _item(tree: Tree, parent: TreeItem, text: String, size: String, icon
 
 static func _list(theme: Theme) -> Control:
 	var list := ItemList.new()
-	list.custom_minimum_size = Vector2(0, 150)
+	# As tall as its rows, which differ from theme to theme.
+	list.auto_height = true
 	var names := [["Inbox", "paperplane"], ["Starred", "star"], ["Scheduled", "clock"], ["Photos", "image"], ["Music", "music"], ["Trash", "trash"]]
 	for n in names:
 		list.add_item(n[0], UI.icon(theme, n[1], "IconsSecondary"))

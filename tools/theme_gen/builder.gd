@@ -114,11 +114,13 @@ func g(name: String, c: Color, size: float = 16.0, width: float = 1.5) -> DPITex
 
 
 func focus_ring(radius: int) -> StyleBox:
-	if S.focus_mode != "ring":
+	# A theme that marks a focused field with its border alone may still
+	# ring its buttons, which have no border to change ("btn_ring").
+	if S.focus_mode != "ring" and not S.has("btn_ring"):
 		return k.empty()
 	var w: int = S.focus_w
 	return k.flat(CLEAR, radius + 3 if radius < 50 else radius, {
-		"draw_center": false, "border": w, "expand": 3, "border_color": S.focus_ring,
+		"draw_center": false, "border": w, "expand": 3, "border_color": S.focus_ring if S.focus_mode == "ring" else S.btn_ring,
 	})
 
 
@@ -470,6 +472,11 @@ func _text_inputs() -> void:
 	k.co("CodeEdit", "completion_scroll_color", ink(0.3))
 	k.co("CodeEdit", "completion_scroll_hovered_color", ink(0.5))
 	k.co("CodeEdit", "code_folding_color", S.text3)
+	k.ic("CodeEdit", "can_fold", g("chevron_down", Color.WHITE, 14))
+	k.ic("CodeEdit", "folded", g("chevron_right", Color.WHITE, 14))
+	k.ic("CodeEdit", "can_fold_code_region", g("chevron_down", Color.WHITE, 14))
+	k.ic("CodeEdit", "folded_code_region", g("chevron_right", Color.WHITE, 14))
+	k.ic("CodeEdit", "folded_eol_icon", g("ellipsis", Color.WHITE, 14, 2.2))
 	k.co("CodeEdit", "brace_mismatch_color", S.danger)
 	k.co("CodeEdit", "line_length_guideline_color", S.sep)
 	k.co("CodeEdit", "bookmark_color", S.accent)
@@ -585,6 +592,10 @@ func _lists() -> void:
 		k.st(t, "hovered", row_hover)
 		k.st_many(t, ["selected", "selected_focus", "hovered_selected", "hovered_selected_focus"], row_sel)
 		k.st_many(t, ["cursor", "cursor_unfocused"], k.empty())
+		if t == "ItemList":
+			# A row that can't be chosen has no fill, under the pointer or not.
+			k.st_many(t, ["disabled", "disabled_hovered"], k.empty())
+			k.co(t, "font_disabled_hovered_color", S.text_dis)
 		k.co(t, "font_color", S.text)
 		k.co(t, "font_hovered_color", S.text)
 		k.co_many(t, ["font_selected_color", "font_hovered_selected_color"], S.row_sel_font)
@@ -711,6 +722,12 @@ func _tabs() -> void:
 	# Track for a TabBar used as a segmented control.
 	k.variation("SegmentedBar", "PanelContainer")
 	k.st("SegmentedBar", "panel", k.flat(ink(0.06), S.r_ctl if S.r_ctl > 50 else S.r_ctl + 2, {"m": 2}))
+	# Its tabs. A theme whose tabs are underlined may still fill the chosen
+	# segment (Material's segmented button).
+	k.variation("SegmentedTabs", "TabBar")
+	if S.has("segment"):
+		k.st("SegmentedTabs", "tab_selected", k.flat(S.segment.sel, S.r_ctl, m.merged({"capsule_h": ctl_h - 2.0})))
+		k.co("SegmentedTabs", "font_selected_color", S.segment.font)
 
 
 # --- Menus, popups, tooltips ------------------------------------------------
@@ -916,6 +933,10 @@ func _dialogs() -> void:
 func _misc() -> void:
 	k.co("ColorPicker", "focused_not_editing_cursor_color", Color(S.accent, 0.4))
 	k.st("ColorPicker", "sample_focus", focus_ring(4))
+	var pick := {"draw_center": false, "border": 2, "border_color": S.focus_border}
+	k.st("ColorPicker", "picker_focus_rectangle", k.flat(CLEAR, 2, pick))
+	k.st("ColorPicker", "picker_focus_circle", k.flat(CLEAR, 200, pick))
+	k.st("ColorPresetButton", "preset_focus", k.flat(CLEAR, 4, pick))
 	k.ic("ColorPicker", "folded_arrow", g("chevron_right", S.text2, 12, 2.0))
 	k.ic("ColorPicker", "expanded_arrow", g("chevron_down", S.text2, 12, 2.0))
 	k.ic("ColorPicker", "menu_option", g("ellipsis", S.text, 16, 2.4))
@@ -937,7 +958,29 @@ func _misc() -> void:
 	k.st("GraphNode", "panel", k.flat(S.field.bg, S.r_field, gn.merged({"corners": [0, 0, S.r_field, S.r_field], "m": 10})))
 	k.st("GraphNode", "panel_selected", k.flat(S.field.bg, S.r_field, {"corners": [0, 0, S.r_field, S.r_field], "m": 10, "border": 1, "border_color": S.accent}))
 	k.st("GraphNode", "titlebar", k.flat(S.group.blend(ink(0.05)), S.r_field, gn.merged({"corners": [S.r_field, S.r_field, 0, 0], "mh": 10, "mv": 5})))
-	k.st("GraphNode", "titlebar_selected", k.flat(Color(S.accent, 0.9), S.r_field, {"corners": [S.r_field, S.r_field, 0, 0], "mh": 10, "mv": 5}))
+	# Tinted, not filled: the title's colour can't change with selection, so
+	# it has to read on both.
+	k.st("GraphNode", "titlebar_selected", k.flat(S.field.bg.blend(Color(S.accent, 0.28)), S.r_field, {"corners": [S.r_field, S.r_field, 0, 0], "mh": 10, "mv": 5, "border": 1, "border_color": S.accent}))
+	k.st("GraphNode", "panel_focus", k.flat(CLEAR, S.r_field, {"draw_center": false, "border": 2, "border_color": S.focus_border}))
+	k.st_many("GraphNode", ["slot", "slot_selected"], k.empty())
+	k.co("GraphNode", "resizer_color", S.text3)
+	k.st("GraphEdit", "panel_focus", k.empty())
+	k.co("GraphEdit", "activity", S.accent)
+	for pair in [["zoom_out", "minus"], ["zoom_in", "plus"], ["zoom_reset", "search"], ["grid_toggle", "grid"], ["minimap_toggle", "sidebar"], ["snapping_toggle", "pin"], ["layout", "list"]]:
+		k.ic("GraphEdit", pair[0], g(pair[1], S.text))
+	# A frame around a group of nodes.
+	k.st("GraphFrame", "panel", k.flat(ink(0.04), S.r_field, gn.merged({"corners": [0, 0, S.r_field, S.r_field], "m": 10})))
+	k.st("GraphFrame", "panel_selected", k.flat(Color(S.accent, 0.08), S.r_field, {"corners": [0, 0, S.r_field, S.r_field], "m": 10, "border": 1, "border_color": S.accent}))
+	k.st("GraphFrame", "titlebar", k.flat(ink(0.08), S.r_field, gn.merged({"corners": [S.r_field, S.r_field, 0, 0], "mh": 10, "mv": 5})))
+	k.st("GraphFrame", "titlebar_selected", k.flat(Color(S.accent, 0.28), S.r_field, {"corners": [S.r_field, S.r_field, 0, 0], "mh": 10, "mv": 5, "border": 1, "border_color": S.accent}))
+	k.co("GraphFrame", "resizer_color", S.text3)
+	k.co("GraphFrameTitleLabel", "font_color", S.text)
+	k.co("GraphFrameTitleLabel", "font_shadow_color", CLEAR)
+	k.fn("GraphFrameTitleLabel", "font", medium)
+	k.st("GraphEditMinimap", "panel", k.flat(S.menu.bg, S.r_field, {"border": 1, "border_color": S.field.border, "m": 4}))
+	k.st("GraphEditMinimap", "camera", k.flat(Color(S.accent, 0.16), 2, {"border": 1, "border_color": S.accent}))
+	k.st("GraphEditMinimap", "node", k.flat(ink(0.32), 2))
+	k.co("GraphEditMinimap", "resizer_color", S.text3)
 	k.co("GraphNodeTitleLabel", "font_color", S.text)
 	k.co("GraphNodeTitleLabel", "font_shadow_color", CLEAR)
 	k.fn("GraphNodeTitleLabel", "font", medium)

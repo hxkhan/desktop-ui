@@ -6,6 +6,7 @@ const UI := preload("res://showcase/ui.gd")
 
 const BUTTONS := [
 	["Button", "Button", ""], ["Primary", "Button", "PrimaryButton"], ["Danger", "Button", "DangerButton"],
+	["Subtle", "Button", "SubtleButton"], ["Tint", "Button", "TintButton"],
 	["Flat", "Button", "FlatButton"], ["Glass", "Button", "GlassButton"], ["Pop-up", "OptionButton", ""],
 ]
 const STATES := ["normal", "hover", "pressed", "disabled", "focus"]

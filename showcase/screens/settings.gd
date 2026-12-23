@@ -109,12 +109,17 @@ static func _card(theme: Theme, glyph: String, title: String, subtitle: String, 
 
 static func _sidebar(ctx: Dictionary) -> Control:
 	var theme: Theme = ctx.theme
+	var dark := theme.get_color("font_color", "Label").get_luminance() > 0.5
 	var entries := []
 	for e in SIDEBAR:
 		if e.is_empty():
 			entries.append("")
 		else:
-			entries.append([e[0], UI.tile(e[1], Color(e[2]))])
+			# The near-black tiles would vanish into a dark sidebar.
+			var tile := Color(e[2])
+			if dark and tile.get_luminance() < 0.05:
+				tile = Color("5a5a5f")
+			entries.append([e[0], UI.tile(e[1], tile)])
 	var tree := UI.sidebar_tree(theme, entries, "Appearance")
 	var account := UI.hbox([
 		UI.icon_rect(UI.tile("person", Color("8e8e93"), 32)),

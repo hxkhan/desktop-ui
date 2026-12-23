@@ -6,7 +6,7 @@ extends Control
 ## An app extends this, sets `app_title`, `app_glyph` and `min_size`, and
 ## returns its contents from `build`. Run its scene by itself, or open it from
 ## another app with `open`. Options after `--` when run by itself:
-## `--theme=<id>`, `--os=mac|win`, `--accent=<hex>`, `--no-prefs`,
+## `--theme=<id>`, `--os=mac|win`, `--accent=<hex>`, `--text=<points bigger>`, `--no-prefs`,
 ## `--native-frame`, `--size=<W>x<H>`, `--shot=<file.png>`.
 
 const UI := preload("res://showcase/ui.gd")
@@ -53,6 +53,8 @@ func _ready() -> void:
 			Look.win = args.os == "win"
 		if args.has("accent"):
 			Look.accent = Color(args.accent)
+		if args.has("text"):
+			Look.bigger = int(args.text)
 	var window := get_window()
 	window.title = app_title
 	window.close_requested.connect(close)

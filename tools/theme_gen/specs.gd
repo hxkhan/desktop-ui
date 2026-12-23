@@ -33,7 +33,7 @@ static func by_id(id: String, tint: Variant = null, bigger: int = 0) -> Dictiona
 
 ## The label colour that reads on a fill of `c`.
 static func _on(c: Color) -> Color:
-	return Color.BLACK if c.get_luminance() > 0.55 else Color.WHITE
+	return Color.BLACK if c.get_luminance() > 0.36 else Color.WHITE
 
 
 ## `c` moved to the hue of `like`, keeping its own strength and brightness.
@@ -71,7 +71,7 @@ static func cupertino(dark: bool, tint: Variant = null) -> Dictionary:
 		"danger": Color("ff453a") if dark else Color("ff3b30"),
 		"sel_text": Color(accent, 0.28),
 		"style": "apple", "popup_glyph": "updown",
-		"focus_mode": "border", "focus_border": Color("3d9aff"), "focus_ring": Color("3d9aff"), "focus_w": 2,
+		"focus_mode": "border", "focus_border": Color("3d9aff"), "focus_ring": Color("3d9aff"), "focus_w": 2, "btn_ring": Color(accent, 0.55),
 		"pad_h": 14, "pad_v": 6, "pad_h_small": 9,
 		"r_ctl": 8, "r_field": 8, "r_group": 8, "r_menu": 10, "r_window": 12, "r_row": 6, "r_glass": 8, "r_search": 8,
 		"btn": {
@@ -380,6 +380,7 @@ static func material(dark: bool, tint: Variant = null) -> Dictionary:
 		"text": on_surface,
 		"text2": variant, "text3": outline, "text_dis": Color(on_surface, 0.38),
 		"tint_strength": 0.36,
+		"segment": {"sel": tonal, "font": on_tonal},
 		"accent": primary,
 		# A state layer of the label's colour: 8% on hover, 12% when pressed.
 		"accent_hi": primary.blend(Color(on_primary, 0.08)), "accent_lo": primary.blend(Color(on_primary, 0.14)),
@@ -387,7 +388,7 @@ static func material(dark: bool, tint: Variant = null) -> Dictionary:
 		"danger": Color("f2b8b5") if dark else Color("b3261e"),
 		"sel_text": Color(primary, 0.3),
 		"style": "material", "popup_glyph": "chevron_down",
-		"focus_mode": "border", "focus_border": primary, "focus_ring": primary, "focus_w": 2,
+		"focus_mode": "border", "focus_border": primary, "focus_ring": primary, "focus_w": 2, "btn_ring": Color(primary, 0.7),
 		"pad_h": 18, "pad_v": 7, "pad_h_small": 9,
 		"r_ctl": 100, "r_field": 4, "r_group": 12, "r_menu": 4, "r_menu_row": 0, "r_card": 28, "r_window": 12, "r_row": 100, "r_glass": 100, "r_search": 100,
 		"btn_font": "medium",
@@ -415,14 +416,14 @@ static func material(dark: bool, tint: Variant = null) -> Dictionary:
 		"tabs": {"sel": clear, "hover": Color(on_surface, 0.08), "sel_border": clear, "sel_shadow": clear, "font_sel": primary},
 		"menu": {
 			"bg": container, "card": high, "border": clear,
-			"hover": Color(on_surface, 0.08), "font_hover": on_surface, "shadow": Color(0, 0, 0, 0.28),
+			"hover": Color(on_surface, 0.08), "font_hover": on_surface, "shadow": Color(0, 0, 0, 0.3 if dark else 0.17),
 		},
 		"tooltip": {"bg": Color("e6e0e9") if dark else Color("322f35"), "border": clear, "font": Color("322f35") if dark else Color("f5eff7")},
 		"group": low, "group_border": Color(outline_soft, 0.55),
 		"group_pad_h": 16, "group_pad_v": 8,
 		"bg": surface,
-		"window_border": Color(1, 1, 1, 0.12) if dark else Color(0, 0, 0, 0.16),
-		"window_shadow": Color(0, 0, 0, 0.42 if dark else 0.26),
+		"window_border": Color(1, 1, 1, 0.1) if dark else Color(0, 0, 0, 0.07),
+		"window_shadow": Color(0, 0, 0, 0.4 if dark else 0.17),
 		"sidebar": low, "sidebar_border": clear,
 		"detail": {"bg": surface, "corners": [0, 12, 12, 0], "borders": [0, 0, 0, 0], "border": clear},
 		"toolbar": clear, "toolbar_border": clear,

@@ -57,7 +57,7 @@ Line icons are available from the theme, for example
 
 Notes:
 
-- A `TabBar` inside a `SegmentedBar` panel gives a segmented control.
+- A `TabBar` with the `SegmentedTabs` variation inside a `SegmentedBar` panel gives a segmented control.
 - Embedded windows have rounded bottom corners. Set `transparent = true` on a
   `Window` / dialog so its corners are not filled, and give a plain `Window` a
   `WindowBody` panel as background.

@@ -221,6 +221,7 @@ static func segmented(items: Array, selected: int = 0) -> PanelContainer:
 	tb.clip_tabs = false
 	tb.scrolling_enabled = false
 	tb.focus_mode = Control.FOCUS_NONE
+	tb.theme_type_variation = "SegmentedTabs"
 	var p := panel("SegmentedBar", tb)
 	p.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
