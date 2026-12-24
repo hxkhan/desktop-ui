@@ -1,9 +1,10 @@
 # desktop-ui
 
 A showcase of desktop themes for Godot 4. Each theme styles every built-in
-control and comes in a light and a dark variant. Three working apps are built
-with them: a [file explorer](#file-explorer), a [calculator](#calculator) and a
-[settings app](#settings) that restyles all of them while they run.
+control and comes in a light and a dark variant. Four working apps are built
+with them: a [file explorer](#file-explorer), a [text editor](#text-editor), a
+[calculator](#calculator) and a [settings app](#settings) that restyles all of
+them while they run.
 
 **[Try it in your browser](https://hxkhan.github.io/desktop-ui/)**
 
@@ -309,6 +310,50 @@ folder in the tree to pin it.
 Not there yet: permissions, archives other than ZIP, browsing the network for
 computers, and dragging files out on macOS and Linux.
 
+## Text Editor
+
+`apps/editor/` is a text editor with tabs.
+
+```
+godot --path . res://apps/editor/editor.tscn -- notes.txt main.gd
+```
+
+![Text Editor](screenshots/editor_fluent_light.png)
+![Text Editor, finding and replacing](screenshots/editor_macos27_dark.png)
+
+- Each file is in a tab; a dot marks one with unsaved changes. Closing a tab
+  or the window asks before anything is lost.
+- With **Reopen tabs** on (the default), the open documents come back next
+  time, unsaved changes and untitled notes included.
+- Find and replace: matches are highlighted and counted as you type, with
+  match case, whole words, and Replace all as one step to undo.
+- Code is coloured for GDScript, Python, the C family, JSON, shell, SQL, CSS,
+  markup and config files, in colours for light and for dark themes.
+- A file is saved in the encoding and line endings it came in (UTF-8 with or
+  without BOM, UTF-16, Latin-1; CRLF or LF). Both are shown in the status
+  bar and can be changed there.
+- A file changed by another program is read again when the window gets the
+  focus, unless it has unsaved changes here.
+- Word wrap, line numbers, a fixed-width or the theme's own font, zoom, go to
+  line, recent files, and dropping files on the window to open them.
+- The file explorer opens text and code here on a double-click, and has
+  **Open in Text Editor** for any other file.
+
+| Key | Action |
+| --- | --- |
+| Ctrl+T / Ctrl+W | New tab / close tab |
+| Ctrl+O, Ctrl+S, Ctrl+Shift+S | Open, save, save as |
+| Ctrl+Tab / Ctrl+Shift+Tab | Next / previous tab |
+| Ctrl+F / Ctrl+H | Find / replace |
+| F3 / Shift+F3 | Next / previous match |
+| Ctrl+G | Go to line |
+| Ctrl + / Ctrl - / Ctrl+0 | Zoom in, out, actual size |
+| Alt+Z | Word wrap |
+| F5 | Insert the time and date |
+
+`tools/test_editor.gd` (needs a window) drives it with simulated input,
+writing only inside the empty folder it is given.
+
 ## Calculator
 
 `apps/calculator/` is a calculator with a standard and a scientific keypad.
@@ -357,7 +402,8 @@ godot --path . res://apps/settings/settings.tscn
 - **Appearance** changes the look every app here shares, while they are open:
   the theme, light, dark or following the system, where the window buttons
   sit, the accent colour and the text size.
-- **Calculator** and **File Explorer** hold those apps' options and open them.
+- **Calculator**, **File Explorer** and **Text Editor** hold those apps'
+  options and open them.
 - **System** lists this machine's details and **About** this project's.
 - The search box finds a setting on any page.
 
@@ -369,7 +415,8 @@ their accent and what derives from it.
 
 ### Building an app on the themes
 
-`apps/app.gd` is what the calculator and the settings app extend. It gives an
+`apps/app.gd` is what the calculator, the text editor and the settings app
+extend. It gives an
 app a window in the shared look, with its own title bar and buttons on
 Windows in either layout, and redraws it when the look changes:
 

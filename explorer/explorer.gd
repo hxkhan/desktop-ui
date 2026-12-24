@@ -27,6 +27,7 @@ const FOLDER_TINT := Color("e8a33d")
 
 const PREFS := "user://explorer.cfg"
 const Look := preload("res://apps/look.gd")
+const Editor := preload("res://apps/editor/editor.gd")
 const SEARCH_LIMIT := 1000
 const THEMES := [
 	["macos27_light", "macOS 27 Light"], ["macos27_dark", "macOS 27 Dark"],
@@ -41,7 +42,7 @@ enum M {
 	PIN, UNPIN, NEW_FOLDER, NEW_FILE, REFRESH, SELECT_ALL, HIDDEN, PREVIEW, VIEW_DETAILS, VIEW_ICONS,
 	RECURSIVE, NEW_TAB, CLOSE_TAB, LAYOUT_MAC, LAYOUT_WIN, PLACE_OPEN_TAB, PLACE_UNPIN,
 	TAB_CLOSE, TAB_CLOSE_OTHERS, TAB_CLOSE_RIGHT, TAB_DUPLICATE,
-	UNDO, PROPERTIES, PLACE_PIN, TAB_TO_WINDOW, REDO, EXTRACT, COMPRESS,
+	UNDO, PROPERTIES, PLACE_PIN, TAB_TO_WINDOW, REDO, EXTRACT, COMPRESS, EDIT,
 	SORT_BASE = 100, THEME_BASE = 200,
 }
 
@@ -54,6 +55,8 @@ var _sort_ascending := true
 var _show_hidden := false
 var _show_preview := false
 var _recursive := false
+## Text files open in the Text Editor here, not in another program.
+var _open_text_here := true
 var _pinned: Array = []
 var _use_prefs := true
 ## Tests turn this off so that they leave the system clipboard alone.
@@ -198,6 +201,8 @@ func _ready() -> void:
 	_context.id_pressed.connect(_on_menu)
 	add_child(_context)
 	_confirm = ConfirmationDialog.new()
+	# Clear outside its rounded corners, where its own backdrop would show.
+	_confirm.transparent = true
 	_confirm.confirmed.connect(_confirmed)
 	add_child(_confirm)
 	_rename_edit = LineEdit.new()
@@ -284,6 +289,7 @@ func _load_prefs() -> void:
 	_show_hidden = cfg.get_value("view", "hidden", false)
 	_show_preview = cfg.get_value("view", "preview", false)
 	_recursive = cfg.get_value("view", "search_subfolders", false)
+	_open_text_here = cfg.get_value("view", "editor", true)
 	_pinned = cfg.get_value("places", "pinned", [])
 	if not ResourceLoader.exists("res://themes/%s.tres" % _theme_id):
 		_theme_id = "fluent_light"
@@ -301,6 +307,7 @@ func _save_prefs() -> void:
 	cfg.set_value("view", "hidden", _show_hidden)
 	cfg.set_value("view", "preview", _show_preview)
 	cfg.set_value("view", "search_subfolders", _recursive)
+	cfg.set_value("view", "editor", _open_text_here)
 	cfg.set_value("places", "pinned", _pinned)
 	cfg.save(PREFS)
 
@@ -1027,6 +1034,8 @@ func option_changed(key: String, value: Variant) -> void:
 			_show_preview = value
 		"search_subfolders":
 			_recursive = value
+		"editor":
+			_open_text_here = value
 	_build()
 	_refresh()
 
@@ -1825,6 +1834,8 @@ func _popup_context(screen_pos: Vector2, on_item: bool) -> void:
 		if one_dir:
 			_menu_item("plus", "Open in new tab", M.OPEN_TAB)
 			_context_dir = sel[0].path
+		if one and not one_dir:
+			_menu_item("pencil", "Open in Text Editor", M.EDIT)
 		if one and sel[0].has("rel"):
 			_menu_item("folder", "Open file location", M.OPEN_LOCATION)
 		_menu_item("share", "Show in system file manager", M.REVEAL)
@@ -1887,6 +1898,10 @@ func _on_menu(id: int) -> void:
 				_go(FS.clean(where.get_base_dir()))
 				_select_names([where.get_file()])
 		M.REVEAL: _reveal()
+		M.EDIT:
+			var file := _selected()
+			if not file.is_empty():
+				Editor.edit(self, file.path)
 		M.TERMINAL: _open_terminal()
 		M.CUT: _cut()
 		M.COPY: _copy()
@@ -2184,7 +2199,11 @@ func _open_selected() -> void:
 		_go(sel[0].path)
 		return
 	for e in sel:
-		if not e.dir:
+		if e.dir:
+			continue
+		if _open_text_here and Editor.handles(e.path):
+			Editor.edit(self, e.path)
+		else:
 			OS.shell_open(e.path)
 
 

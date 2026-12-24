@@ -1,5 +1,5 @@
 extends Control
-## What the small apps (Calculator, Settings) share: a window in the chosen
+## What the apps (Calculator, Settings, Text Editor) share: a window in the chosen
 ## theme and OS layout, with its own title bar and buttons on Windows, that
 ## follows the shared look (see look.gd) as it changes.
 ##
@@ -25,6 +25,11 @@ var start_size := Vector2i(900, 620)
 ## the top. Off for an app whose own content reaches the top edge; it then
 ## leaves `ctx.inset` clear at the top left for the window buttons.
 var mac_title_bar := true
+## In the Windows layout, whether this draws the title bar. Off for an app
+## whose own top row is the title bar (tabs, say): it then makes the window
+## buttons and the stretch that moves the window from `ctx.frame`, which is
+## null when the system draws the window's frame.
+var win_title_bar := true
 ## Opened by another app: closing the window leaves that app running.
 var hosted := false
 ## Options given after `--` when run by itself.
@@ -110,12 +115,14 @@ func rebuild() -> void:
 	if _shell:
 		_shell.queue_free()
 	var own_bar: bool = _frame != null and (win or mac_title_bar)
-	var ctx := {"theme": theme, "win": win, "inset": MAC_BAR if _frame and not win and not mac_title_bar else 0, "popup": ""}
+	var ctx := {"theme": theme, "win": win, "inset": MAC_BAR if _frame and not win and not mac_title_bar else 0, "popup": "", "frame": _frame}
 	var body := build(ctx)
 	body.size_flags_vertical = SIZE_EXPAND_FILL
 	var rows: Array = [body]
 	var lights: Control = null
-	if _frame and win:
+	if _frame and win and not win_title_bar:
+		_frame.bar_drag = 0.0
+	elif _frame and win:
 		var drag := _frame.new_drag_area()
 		var buttons := _frame.new_caption_buttons()
 		var bar := UI.hbox([

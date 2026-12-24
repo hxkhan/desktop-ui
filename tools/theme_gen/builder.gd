@@ -15,6 +15,8 @@ const CLEAR := Color(0, 0, 0, 0)
 
 ## 16x16 line glyphs (stroke only).
 const GLYPHS := {
+	"save": '<path d="M3 2.5h7.5L13.5 5.5v7.5a.5.5 0 01-.5.5H3a.5.5 0 01-.5-.5V3a.5.5 0 01.5-.5z"/><path d="M5.2 2.6v3.2h4.6V2.6M4.8 13.4V9.4h6.4v4"/>',
+	"note": '<path d="M4 2h5l3 3v8a1 1 0 01-1 1H4a1 1 0 01-1-1V3a1 1 0 011-1zM9 2v3h3"/><path d="M5.6 8.2h4.8M5.6 10.8h4.8"/>',
 	"backspace": '<path d="M6 3.5h6.5a1.5 1.5 0 011.5 1.5v6a1.5 1.5 0 01-1.5 1.5H6L2 8z"/><path d="M7.8 6.3l3.4 3.4M11.2 6.3L7.8 9.7"/>',
 	"calculator": '<rect x="3.5" y="2" width="9" height="12" rx="1.6"/><path d="M5.8 5h4.4"/><path d="M5.9 8.1h.01M8 8.1h.01M10.1 8.1h.01M5.9 11h.01M8 11h.01M10.1 11h.01" stroke-width="1.7"/>',
 	"text_size": '<path d="M2 12.5l3.2-8h.6l3.2 8M3.2 9.8h4.6"/><path d="M10.2 12.5l1.9-4.6h.4l1.9 4.6M10.9 10.9h3"/>',
@@ -466,6 +468,10 @@ func _text_inputs() -> void:
 		k.cn(t, "caret_width", S.caret_w)
 		k.cn(t, "line_spacing", 4)
 	k.co("CodeEdit", "line_number_color", S.text3)
+	# A code edit that fills a window (a text editor's page): no box of
+	# its own, and room around the text.
+	k.variation("DocumentEdit", "CodeEdit")
+	k.st_many("DocumentEdit", ["normal", "focus", "read_only"], k.empty({"mh": 6, "mv": 6}))
 	k.co("CodeEdit", "completion_background_color", S.menu.bg)
 	k.co("CodeEdit", "completion_selected_color", Color(S.accent, 0.3))
 	k.co("CodeEdit", "completion_existing_color", Color(S.accent, 0.15))

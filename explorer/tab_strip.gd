@@ -27,6 +27,9 @@ const TEAR := 40.0
 const RESERVED := 3 * 46.0 + 96.0
 
 var current := 0
+## The picture on each tab, for an app whose tabs aren't folders: a glyph's
+## name, drawn in the text colour. Set before the tabs.
+var glyph := ""
 var _tabs: Array[Tab] = []
 var _plus: Button
 var _fill: Color
@@ -292,7 +295,9 @@ class Tab extends MarginContainer:
 		_label.text = title
 		tooltip_text = title
 		# The drive list has a computer; everything else is a folder.
-		if title == "This PC":
+		if _strip.glyph != "":
+			_icon.texture = UI.glyph(_strip.glyph, Color(_strip._ink, 0.75), 16)
+		elif title == "This PC":
 			_icon.texture = UI.glyph("display", Color("1aa0e8"), 16)
 		else:
 			_icon.texture = UI.glyph("folder", Color("e8a33d"), 16, true)

@@ -22,6 +22,8 @@ var _body: Control
 
 func _init() -> void:
 	title = "Properties"
+	# Clear outside its rounded corners, where its own backdrop would show.
+	transparent = true
 	confirmed.connect(_apply)
 	visibility_changed.connect(_on_visibility)
 

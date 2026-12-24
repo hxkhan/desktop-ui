@@ -29,6 +29,7 @@ static func build(ctx: Dictionary) -> Control:
 	window.close_requested.connect(window.hide)
 
 	var alert := ConfirmationDialog.new()
+	alert.transparent = true
 	alert.title = UI.os(ctx, "Empty the Trash?", "Empty Recycle Bin")
 	alert.dialog_text = UI.os(ctx, "You can't undo this action.", "Permanently delete all 12 items?")
 	alert.ok_button_text = UI.os(ctx, "Empty Trash", "Yes")
@@ -36,6 +37,7 @@ static func build(ctx: Dictionary) -> Control:
 	alert.get_ok_button().theme_type_variation = "PrimaryButton"
 
 	var files := FileDialog.new()
+	files.transparent = true
 	files.use_native_dialog = false
 	files.access = FileDialog.ACCESS_FILESYSTEM
 	files.size = Vector2i(760, 480)

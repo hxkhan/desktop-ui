@@ -8,6 +8,7 @@ extends "res://apps/app.gd"
 
 const Calculator := preload("res://apps/calculator/calculator.gd")
 const Explorer := preload("res://explorer/explorer.gd")
+const Editor := preload("res://apps/editor/editor.gd")
 const Specs := preload("res://tools/theme_gen/specs.gd")
 const CALCULATOR_FILE := "user://calculator.cfg"
 const REPOSITORY := "https://github.com/hxkhan/desktop-ui"
@@ -17,6 +18,7 @@ const PAGES := [
 	["appearance", "Appearance", "sun", "0a84ff"],
 	["calculator", "Calculator", "calculator", "f7821b"],
 	["explorer", "File Explorer", "folder", "e0a800"],
+	["editor", "Text Editor", "note", "3b82c4"],
 	["system", "System", "display", "5b6b8c"],
 	["about", "About", "info", "8e8e93"],
 ]
@@ -212,6 +214,8 @@ func _page(id: String) -> Array:
 			return _calculator()
 		"explorer":
 			return _explorer()
+		"editor":
+			return _editor()
 		"system":
 			return _system()
 		"about":
@@ -411,6 +415,49 @@ func open_calculator() -> Node:
 	return App.open(self, Calculator, at, Vector2i(332, 580))
 
 
+# --- Text Editor -----------------------------------------------------------
+
+func _editor_option(key: String, fallback: Variant) -> Variant:
+	var cfg := ConfigFile.new()
+	cfg.load(Editor.FILE)
+	return cfg.get_value("options", key, fallback)
+
+
+func _set_editor(key: String, value: Variant) -> void:
+	if Look.persist:
+		var cfg := ConfigFile.new()
+		cfg.load(Editor.FILE)
+		cfg.set_value("options", key, value)
+		cfg.save(Editor.FILE)
+	get_tree().call_group(Editor.GROUP, "option_changed", key, value)
+
+
+func _editor() -> Array:
+	return [
+		{"rows": [
+			{"title": "Word wrap", "sub": "Long lines continue on the next line instead of running off the side.", "glyph": "list", "keys": "lines break",
+				"control": _switch(_editor_option("wrap", false), func(on: bool) -> void: _set_editor("wrap", on))},
+			{"title": "Line numbers", "sub": "Numbers each line down the left side.", "glyph": "sort", "keys": "gutter",
+				"control": _switch(_editor_option("numbers", true), func(on: bool) -> void: _set_editor("numbers", on))},
+			{"title": "Fixed-width font", "sub": "Every character as wide as the next, as code is usually shown.", "glyph": "text_size", "keys": "monospace typeface code",
+				"control": _switch(_editor_option("mono", true), func(on: bool) -> void: _set_editor("mono", on))},
+			{"title": "Status bar", "sub": "The line and column, length, line endings and encoding, along the bottom.", "glyph": "info", "keys": "position encoding",
+				"control": _switch(_editor_option("status_bar", true), func(on: bool) -> void: _set_editor("status_bar", on))},
+			{"title": "Reopen tabs", "sub": "Brings back the open documents next time, unsaved changes included.", "glyph": "clock", "keys": "session restore remember unsaved",
+				"control": _switch(_editor_option("keep_session", true), func(on: bool) -> void: _set_editor("keep_session", on))},
+		]},
+		{"rows": [
+			{"title": "Text Editor", "sub": "Tabs, find and replace, and colours for code.", "glyph": "note", "keys": "open launch start app notepad",
+				"control": _action("Open", open_editor)},
+		]},
+	]
+
+
+func open_editor() -> Node:
+	var at := get_window().position + Vector2i(60, 60)
+	return App.open(self, Editor, at, Vector2i(900, 640))
+
+
 # --- File Explorer ---------------------------------------------------------
 
 func _explorer_option(key: String, fallback: Variant) -> Variant:
@@ -438,6 +485,8 @@ func _explorer() -> Array:
 				"control": _switch(_explorer_option("hidden", false), func(on: bool) -> void: _set_explorer("hidden", on))},
 			{"title": "Preview pane", "sub": "Shows the selected file beside the list.", "glyph": "sidebar", "keys": "details panel",
 				"control": _switch(_explorer_option("preview", false), func(on: bool) -> void: _set_explorer("preview", on))},
+			{"title": "Open text files here", "sub": "A double-click opens text and code in the Text Editor, not in another program.", "glyph": "note", "keys": "editor notepad default program",
+				"control": _switch(_explorer_option("editor", true), func(on: bool) -> void: _set_explorer("editor", on))},
 			{"title": "Search subfolders", "sub": "Looks through the folders inside this one as well.", "glyph": "search", "keys": "find recursive deep",
 				"control": _switch(_explorer_option("search_subfolders", false), func(on: bool) -> void: _set_explorer("search_subfolders", on))},
 		]},
@@ -513,7 +562,7 @@ func _about() -> Array:
 		{"rows": [{"wide": UI.margin(head, 2, 4, 0, 10)}]},
 		{"rows": [
 			{"title": "Themes", "glyph": "sun", "control": _value("%d, each in light and dark" % Look.FAMILIES.size())},
-			{"title": "Apps", "glyph": "grid", "control": _value("File Explorer, Calculator, Settings")},
+			{"title": "Apps", "glyph": "grid", "control": _value("File Explorer, Text Editor, Calculator, Settings")},
 			{"title": "Engine", "glyph": "gear", "keys": "version", "control": _value("Godot %s" % Engine.get_version_info().string)},
 			{"title": "Font", "glyph": "text_size", "keys": "typeface inter", "control": _value("Inter, under the SIL Open Font License")},
 			{"title": "Source", "glyph": "globe", "keys": "github code website", "control": link},

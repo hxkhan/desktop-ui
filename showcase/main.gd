@@ -25,9 +25,10 @@ const Look := preload("res://apps/look.gd")
 const App := preload("res://apps/app.gd")
 const Calculator := preload("res://apps/calculator/calculator.gd")
 const Settings := preload("res://apps/settings/settings.gd")
+const Editor := preload("res://apps/editor/editor.gd")
 const THEMES := Stage.THEMES
 const SCREENS := Stage.SCREENS
-const PANEL_SIZE := Vector2i(300, 494)
+const PANEL_SIZE := Vector2i(300, 532)
 const STAGE_SIZE := Vector2i(1280, 800)
 
 var _theme_index := 0
@@ -201,6 +202,7 @@ func _build_panel() -> void:
 	var apps := UI.vbox([UI.label("Apps", "CaptionLabel")], 6)
 	for a in [
 		["File Explorer", "folder", "Browses the real files on this computer", _open_explorer],
+		["Text Editor", "note", "Tabs, find and replace, and colours for code", _open_app.bind(Editor, Vector2i(900, 640))],
 		["Calculator", "calculator", "Standard and scientific, with memory and history", _open_app.bind(Calculator, Vector2i(332, 580))],
 		["Settings", "gear", "Changes the theme, accent colour and text size of everything here", _open_app.bind(Settings, Vector2i(960, 660))],
 	]:
