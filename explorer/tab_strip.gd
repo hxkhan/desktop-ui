@@ -266,18 +266,19 @@ class Tab extends MarginContainer:
 		_label.add_theme_font_size_override("font_size", 12)
 		_close = Button.new()
 		_close.icon = UI.glyph("close", _strip._ink, 10)
-		_close.flat = true
 		_close.focus_mode = Control.FOCUS_NONE
 		_close.tooltip_text = "Close tab (Ctrl+W)"
 		_close.custom_minimum_size = Vector2(24, 24)
 		_close.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_close.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var hot := StyleBoxFlat.new()
-		hot.bg_color = Color(_strip._ink, 0.1)
-		hot.set_corner_radius_all(4)
+		# Its own styles, and not a flat button's: those draw nothing at all,
+		# under the pointer included.
 		for state in ["normal", "focus", "disabled"]:
 			_close.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 		for state in ["hover", "pressed", "hover_pressed"]:
+			var hot := StyleBoxFlat.new()
+			hot.bg_color = Color(_strip._ink, 0.1 if state == "hover" else 0.18)
+			hot.set_corner_radius_all(4)
 			_close.add_theme_stylebox_override(state, hot)
 		_close.pressed.connect(_on_close)
 		var row := HBoxContainer.new()
