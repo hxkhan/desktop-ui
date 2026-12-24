@@ -142,7 +142,8 @@ func _wanted_size() -> Vector2i:
 func _fit_window() -> void:
 	var size_ := _wanted_size()
 	min_size = Vector2i(size_.x - 40, 440)
-	get_window().min_size = Vector2i(200, 200)
+	if not embedded:
+		get_window().min_size = Vector2i(200, 200)
 	resize_window(size_)
 
 

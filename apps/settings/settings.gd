@@ -61,12 +61,12 @@ func build(ctx: Dictionary) -> Control:
 	var caret := _search.caret_column if is_instance_valid(_search) else 0
 
 	var entries := []
-	for p in PAGES:
+	for p in _pages():
 		entries.append([p[1], p[2], Color(p[3])] if ctx.win else [p[1], UI.tile(p[2], Color(p[3]))])
 	_tree = UI.sidebar_tree(theme_, entries, _page_name(page) if query == "" else "")
 	_tree.item_selected.connect(func() -> void:
 		var name := _tree.get_selected().get_text(0)
-		for p in PAGES:
+		for p in _pages():
 			if p[1] == name:
 				show_page(p[0]))
 	var box := UI.search_box(theme_, "Find a setting")
@@ -97,7 +97,7 @@ func build(ctx: Dictionary) -> Control:
 
 
 func _page_name(id: String) -> String:
-	for p in PAGES:
+	for p in _pages():
 		if p[0] == id:
 			return p[1]
 	return ""
@@ -123,7 +123,7 @@ func _fill() -> void:
 	else:
 		title = "Results for “%s”" % query
 		var found := 0
-		for p in PAGES:
+		for p in _pages():
 			var rows := []
 			for section in _page(p[0]):
 				for row in section.rows:
@@ -206,7 +206,29 @@ func _row(row: Dictionary) -> Control:
 	return UI.margin(h, 2 if _cards else 0, 4, 0, 4)
 
 
+## The pages there are. Inside a page (the web demo) there is no file
+## explorer to have options.
+func _pages() -> Array:
+	return PAGES.filter(func(p: Array) -> bool: return not (embedded and p[0] == "explorer"))
+
+
+## A page's sections. Inside a page, other apps can't be opened in windows,
+## so the rows that do that are left out.
 func _page(id: String) -> Array:
+	var sections := _page_of(id)
+	if not embedded:
+		return sections
+	var out := []
+	for section: Dictionary in sections:
+		var rows: Array = section.rows.filter(func(r: Dictionary) -> bool: return not String(r.get("keys", "")).begins_with("open launch"))
+		if not rows.is_empty():
+			var kept := section.duplicate()
+			kept.rows = rows
+			out.append(kept)
+	return out
+
+
+func _page_of(id: String) -> Array:
 	match id:
 		"appearance":
 			return _appearance()

@@ -164,7 +164,17 @@ only (`run/main_scene.web` in `project.godot`); to try it on the desktop:
 godot --path . res://showcase/web.tscn
 ```
 
-The file explorer is left out of the web build, as it needs a real file
+Below the demo screens the panel lists the apps. The text editor, the
+calculator and the settings app run in the page for real, each inside the
+mock window (`embedded` in `apps/app.gd`), and Settings restyles the whole
+page. The editor opens files through the browser's file picker and saves
+them as downloads. Code is set in
+[JetBrains Mono](https://github.com/JetBrains/JetBrainsMono)
+(`fonts/JetBrainsMono-Regular.ttf`, SIL Open Font License,
+`fonts/JetBrainsMono-OFL.txt`), as a browser has no fixed-width system font
+to offer.
+
+The file explorer is not offered in the web build, as it needs a real file
 system. The Windows 11 themes ask for the system's Segoe UI, which a browser
 can't supply, so on the web they are set in
 [Selawik](https://github.com/microsoft/Selawik), Microsoft's open stand-in for

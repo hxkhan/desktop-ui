@@ -135,7 +135,8 @@ static func make_selectors(panel_theme: Theme, theme_: int, screen: int, windows
 	var glyphs := {"controls": "sliders", "settings": "gear", "files": "folder", "dialogs": "info", "states": "eye"}
 	for sc in SCREENS:
 		screens.add_item(sc.name, UI.icon(panel_theme, glyphs.get(sc.id, "grid"), "Icons"))
-	screens.select(screen)
+	if screen < SCREENS.size():
+		screens.select(screen)
 	screens.item_selected.connect(func(i: int) -> void: changed.call("screen", i))
 	return UI.vbox([
 		UI.label("Theme", "CaptionLabel"), themes,

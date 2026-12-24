@@ -51,6 +51,9 @@ var status_bar := true
 var keep_session := true
 var zoom := 100
 var recent: Array = []
+## Documents to start with, where there are no files to open (the web
+## demo): [name, text] each. Set before the editor goes into the tree.
+var samples: Array = []
 var find_open := false
 var replace_open := false
 var match_case := false
@@ -120,6 +123,10 @@ func started() -> void:
 				open_file(a)
 	for path in String(args.get("open", "")).split(";", false):
 		open_file(path)
+	for s in samples:
+		_add_named(s[0], s[1], false)
+	if not samples.is_empty():
+		current = 0
 	if docs.is_empty():
 		new_doc()
 	if args.has("type"):
@@ -286,6 +293,20 @@ func _style(d: Doc) -> void:
 	e.syntax_highlighter = Syntax.make(d.name, theme)
 
 
+## A document with a name and text but no file: a sample, or a file a
+## browser handed over.
+func _add_named(name: String, text: String, crlf: bool, encoding: String = "utf8") -> Doc:
+	var d: Doc = doc() if not docs.is_empty() and doc().blank() and not doc().dirty() else _add_doc()
+	d.name = name
+	d.crlf = crlf
+	d.encoding = encoding
+	d.edit.text = text
+	d.edit.clear_undo_history()
+	d.edit.tag_saved_version()
+	current = docs.find(d)
+	return d
+
+
 ## A new, empty document in a tab of its own.
 func new_doc() -> Doc:
 	var d := _add_doc()
@@ -330,7 +351,11 @@ func _remember(path: String) -> void:
 ## `after` runs once it is saved.
 func save(index: int = -1, after: Callable = Callable()) -> void:
 	var d := docs[current if index < 0 else index]
-	if d.path == "":
+	if OS.has_feature("web"):
+		_download(d)
+		if after.is_valid():
+			after.call()
+	elif d.path == "":
 		ask_save_as(docs.find(d), after)
 	elif save_to(d.path, docs.find(d)) and after.is_valid():
 		after.call()
@@ -452,7 +477,10 @@ func _drop(d: Doc) -> void:
 	_remove(d)
 	if index < current or current >= docs.size():
 		current = maxi(0, current - 1)
-	if docs.is_empty():
+	if docs.is_empty() and embedded:
+		# There is no window to close with the last tab.
+		new_doc()
+	elif docs.is_empty():
 		_leave()
 	else:
 		_refresh()
@@ -569,6 +597,7 @@ func build(ctx: Dictionary) -> Control:
 			_menu("File", _file_menu), _menu("Edit", _edit_menu), _menu("View", _view_menu), UI.spacer(),
 			_tool("search", "Find (Ctrl+F)", show_find.bind(false)), _tool("gear", "Settings", open_settings),
 		], 2)
+		menus.get_child(menus.get_child_count() - 1).visible = not embedded
 		var bar := PanelContainer.new()
 		bar.add_theme_stylebox_override("panel", UI.chrome_box(theme))
 		bar.add_child(UI.margin(menus, 8, 3, 8, 3))
@@ -643,7 +672,8 @@ func _show_titles() -> void:
 		if _tab_bar and i < _tab_bar.tab_count:
 			_tab_bar.set_tab_title(i, titles[i])
 	var d := doc()
-	get_window().title = "%s – %s" % [d.name, app_title]
+	if not embedded:
+		get_window().title = "%s – %s" % [d.name, app_title]
 	if is_instance_valid(_title):
 		_title.text = d.name + (" — Edited" if d.dirty() else "")
 
@@ -708,6 +738,17 @@ func _file_menu() -> Array:
 		again.append(["Clear this list", 0, func() -> void:
 			recent.clear()
 			save_state()])
+	if OS.has_feature("web"):
+		# A browser has no folders to save into: files come in through its
+		# file picker and go out as downloads.
+		return [
+			["New tab", 0, new_doc],
+			["Open…", 0, ask_open],
+			null,
+			["Download", CMD | KEY_S, save.bind(-1, Callable())],
+			null,
+			["Close tab", 0, func() -> void: close_tab(current)],
+		]
 	return [
 		["New tab", CMD | KEY_T, new_doc],
 		["Open…", CMD | KEY_O, ask_open],
@@ -765,8 +806,11 @@ func _view_menu() -> Array:
 ## Everything, for the one menu of the macOS layout.
 func _all_menus() -> Array:
 	var out := _file_menu()
-	out.resize(out.size() - 3)  # closing is the window's own buttons there
-	out.append_array([null, ["Edit", _edit_menu()], ["View", _view_menu()], null, ["Settings…", 0, open_settings]])
+	if not OS.has_feature("web"):
+		out.resize(out.size() - 3)  # closing is the window's own buttons there
+	out.append_array([null, ["Edit", _edit_menu()], ["View", _view_menu()]])
+	if not embedded:
+		out.append_array([null, ["Settings…", 0, open_settings]])
 	return out
 
 
@@ -1265,6 +1309,9 @@ func _file_dialog(mode: FileDialog.FileMode, title: String, chosen: Callable) ->
 
 
 func ask_open() -> void:
+	if OS.has_feature("web"):
+		_pick_in_browser()
+		return
 	_file_dialog(FileDialog.FILE_MODE_OPEN_FILES, "Open", func(paths: PackedStringArray) -> void:
 		for p in paths:
 			open_file(p))
@@ -1274,6 +1321,9 @@ func ask_save_as(index: int = -1, after: Callable = Callable()) -> void:
 	if index >= 0:
 		switch_tab(index)
 	var d := doc()
+	if OS.has_feature("web"):
+		save(docs.find(d), after)
+		return
 	_file_dialog(FileDialog.FILE_MODE_SAVE_FILE, "Save as", func(paths: PackedStringArray) -> void:
 		if save_to(paths[0], docs.find(d)) and after.is_valid():
 			after.call())
@@ -1326,6 +1376,50 @@ func go_to_line(line: int) -> void:
 	e.set_caret_column(0)
 	e.center_viewport_to_caret()
 	e.grab_focus()
+
+
+# --- In a browser ----------------------------------------------------------
+
+var _picked: JavaScriptObject  # kept, or the browser's call has nowhere to land
+
+## Hands a document to the browser as a download.
+func _download(d: Doc) -> void:
+	var out := TextFile.encode(d.edit.text, d.encoding, d.crlf)
+	var name := d.name if d.name.get_extension() != "" else d.name + ".txt"
+	JavaScriptBridge.download_buffer(out.bytes, name, "text/plain")
+	d.touched = false
+	d.edit.tag_saved_version()
+	_show_titles()
+	_say("Downloaded " + name)
+
+
+## Asks the browser for files; each arrives in `_on_picked`.
+func _pick_in_browser() -> void:
+	_picked = JavaScriptBridge.create_callback(_on_picked)
+	JavaScriptBridge.get_interface("window").desktopUiPicked = _picked
+	JavaScriptBridge.eval("""(function () {
+		var input = document.createElement('input');
+		input.type = 'file';
+		input.multiple = true;
+		input.onchange = function () {
+			Array.from(input.files).forEach(function (file) {
+				var reader = new FileReader();
+				reader.onload = function () { window.desktopUiPicked(file.name, new Uint8Array(reader.result)); };
+				reader.readAsArrayBuffer(file);
+			});
+		};
+		input.click();
+	})()""", true)
+
+
+func _on_picked(from_browser: Array) -> void:
+	var name := str(from_browser[0])
+	var read := TextFile.decode(JavaScriptBridge.js_buffer_to_packed_byte_array(from_browser[1]), name)
+	if read.has("error"):
+		_tell(read.error)
+		return
+	_add_named(name, read.text, read.crlf, read.encoding)
+	_refresh()
 
 
 # --- From other apps -------------------------------------------------------

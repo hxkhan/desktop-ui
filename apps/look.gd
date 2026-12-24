@@ -27,7 +27,11 @@ static var accent: Variant = null
 static var bigger := 0
 ## Off for tests and captures, which must not change what is saved.
 static var persist := true
+## Called with each theme before it is first used, to adjust it: the web
+## demo swaps fonts a browser can't supply.
+static var prepare := Callable()
 static var _started := false
+static var _prepared := {}
 static var _built := {}
 
 
@@ -115,14 +119,21 @@ static func theme() -> Theme:
 ## changed this is the saved .tres; otherwise it is built now, once.
 static func theme_for(id: String) -> Theme:
 	if accent == null and bigger == 0:
-		return load("res://themes/%s.tres" % id)
+		return _ready_theme(load("res://themes/%s.tres" % id))
 	var key := "%s|%s|%d" % [id, (accent as Color).to_html() if accent != null else "", bigger]
 	if not _built.has(key):
 		var spec := Specs.by_id(id, accent, bigger)
 		if spec.is_empty():
-			return load("res://themes/%s.tres" % id)
+			return _ready_theme(load("res://themes/%s.tres" % id))
 		_built[key] = Builder.new().build(spec)
-	return _built[key]
+	return _ready_theme(_built[key])
+
+
+static func _ready_theme(made: Theme) -> Theme:
+	if prepare.is_valid() and not _prepared.has(made):
+		_prepared[made] = true
+		prepare.call(made)
+	return made
 
 
 ## The accent colour in use, the theme's own or the chosen one.
