@@ -11,8 +11,7 @@ const UI := preload("res://showcase/ui.gd")
 const FS := preload("res://explorer/fs.gd")
 const Job := preload("res://explorer/job.gd")
 const Thumbs := preload("res://explorer/thumbs.gd")
-const Chrome := preload("res://native/window_chrome.gd")
-const TitleBar := preload("res://native/title_bar.gd")
+const Chrome := preload("res://addons/desktop_ui/native/window_chrome.gd")
 const TabStrip := preload("res://explorer/tab_strip.gd")
 const Properties := preload("res://explorer/properties.gd")
 const SysClip := preload("res://explorer/sys_clipboard.gd")
@@ -292,7 +291,7 @@ func _load_prefs() -> void:
 	_recursive = cfg.get_value("view", "search_subfolders", false)
 	_open_text_here = cfg.get_value("view", "editor", true)
 	_pinned = cfg.get_value("places", "pinned", [])
-	if not ResourceLoader.exists("res://themes/%s.tres" % _theme_id):
+	if not ResourceLoader.exists("res://addons/desktop_ui/themes/%s.tres" % _theme_id):
 		_theme_id = "fluent_light"
 
 

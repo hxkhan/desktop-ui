@@ -53,7 +53,7 @@ const WEB_FONTS := {
 ## For code, in place of the system's fixed-width font.
 const CODE_FONT := "res://fonts/JetBrainsMono-Regular.ttf"
 ## Has the symbols the stand-ins lack.
-const SYMBOL_FONT := "res://fonts/Inter-Regular.ttf"
+const SYMBOL_FONT := "res://addons/desktop_ui/fonts/Inter-Regular.ttf"
 
 var _theme_index := 0
 var _screen_index := 0

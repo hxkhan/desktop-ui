@@ -239,7 +239,7 @@ static func _code() -> Control:
 	code.gutters_draw_fold_gutter = true
 	code.highlight_current_line = true
 	code.scroll_fit_content_height = false
-	code.text = "func _ready() -> void:\n\tvar theme := load(\"res://themes/macos27_light.tres\")\n\tget_window().theme = theme\n\tfor child in get_children():\n\t\tprint(child.name)\n"
+	code.text = "func _ready() -> void:\n\tvar theme := load(\"res://addons/desktop_ui/themes/macos27_light.tres\")\n\tget_window().theme = theme\n\tfor child in get_children():\n\t\tprint(child.name)\n"
 	code.set_caret_line(2)
 	return _card("Code Editor", code)
 

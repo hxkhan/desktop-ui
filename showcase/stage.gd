@@ -8,8 +8,7 @@ extends Control
 ## The control panel (main.gd) picks what is shown, with `show_state`.
 
 const UI := preload("res://showcase/ui.gd")
-const Frame := preload("res://native/window_chrome.gd")
-const TitleBar := preload("res://native/title_bar.gd")
+const Frame := preload("res://addons/desktop_ui/native/window_chrome.gd")
 const Look := preload("res://apps/look.gd")
 const TrafficLights := preload("res://showcase/traffic_lights.gd")
 const CaptionButtons := preload("res://showcase/caption_buttons.gd")

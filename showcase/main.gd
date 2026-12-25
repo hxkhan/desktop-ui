@@ -20,7 +20,7 @@ extends Control
 const UI := preload("res://showcase/ui.gd")
 const Stage := preload("res://showcase/stage.gd")
 const Explorer := preload("res://explorer/explorer.gd")
-const Frame := preload("res://native/window_chrome.gd")
+const Frame := preload("res://addons/desktop_ui/native/window_chrome.gd")
 const Look := preload("res://apps/look.gd")
 const App := preload("res://apps/app.gd")
 const Calculator := preload("res://apps/calculator/calculator.gd")
@@ -113,7 +113,7 @@ func _ready() -> void:
 
 func _rebuild() -> void:
 	var info: Dictionary = THEMES[_theme_index]
-	theme = load("res://themes/%s.tres" % info.id)
+	theme = load("res://addons/desktop_ui/themes/%s.tres" % info.id)
 	Stage.paint_wallpaper(_wallpaper, info)
 
 	if _chrome:
@@ -184,7 +184,7 @@ func _open_stage() -> void:
 
 ## The selectors, laid out as a small settings window.
 func _build_panel() -> void:
-	theme = load("res://themes/fluent_%s.tres" % ("dark" if Stage.system_dark() else "light"))
+	theme = load("res://addons/desktop_ui/themes/fluent_%s.tres" % ("dark" if Stage.system_dark() else "light"))
 	if _chrome:
 		_chrome.queue_free()
 	var selectors := Stage.make_selectors(theme, _theme_index, _screen_index, _win, func(what: String, i: int) -> void:

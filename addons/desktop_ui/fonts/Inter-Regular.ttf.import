@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://cslqdrwcjrofr"
-path="res://.godot/imported/Inter-Medium.ttf-188e57147ae6506b4eead78736a25b5c.fontdata"
+uid="uid://cjmc8meunmx2k"
+path="res://.godot/imported/Inter-Regular.ttf-243f85518c7e8a81a268543ce8612bc1.fontdata"
 
 [deps]
 
-source_file="res://fonts/Inter-Medium.ttf"
-dest_files=["res://.godot/imported/Inter-Medium.ttf-188e57147ae6506b4eead78736a25b5c.fontdata"]
+source_file="res://addons/desktop_ui/fonts/Inter-Regular.ttf"
+dest_files=["res://.godot/imported/Inter-Regular.ttf-243f85518c7e8a81a268543ce8612bc1.fontdata"]
 
 [params]
 

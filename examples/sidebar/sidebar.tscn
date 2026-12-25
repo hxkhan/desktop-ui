@@ -1,0 +1,178 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Theme" path="res://addons/desktop_ui/themes/macos27_light.tres" id="1_theme"]
+[ext_resource type="Script" path="res://examples/sidebar/sidebar.gd" id="2_script"]
+[ext_resource type="Script" path="res://addons/desktop_ui/native/title_bar.gd" id="3_bar"]
+
+[node name="Sidebar" type="PanelContainer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("1_theme")
+theme_type_variation = &"WindowBackground"
+script = ExtResource("2_script")
+
+[node name="Columns" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Side" type="PanelContainer" parent="Columns"]
+custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
+theme_type_variation = &"SidebarPanel"
+
+[node name="Rows" type="VBoxContainer" parent="Columns/Side"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Bar" type="MarginContainer" parent="Columns/Side/Rows"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 14
+
+[node name="WindowButtons" type="HBoxContainer" parent="Columns/Side/Rows/Bar"]
+layout_mode = 2
+script = ExtResource("3_bar")
+buttons = 2
+
+[node name="Places" type="ItemList" parent="Columns/Side/Rows"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_type_variation = &"SidebarList"
+item_count = 4
+item_0/text = "All Notes"
+item_1/text = "Work"
+item_2/text = "Personal"
+item_3/text = "Recently Deleted"
+
+[node name="Main" type="PanelContainer" parent="Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"DetailPanel"
+
+[node name="Rows" type="VBoxContainer" parent="Columns/Main"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Bar" type="MarginContainer" parent="Columns/Main/Rows"]
+layout_mode = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 9
+
+[node name="Toolbar" type="HBoxContainer" parent="Columns/Main/Rows/Bar"]
+layout_mode = 2
+theme_override_constants/separation = 10
+script = ExtResource("3_bar")
+buttons = 3
+title = "All Notes"
+
+[node name="Actions" type="PanelContainer" parent="Columns/Main/Rows/Bar/Toolbar"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"GlassPanel"
+
+[node name="Row" type="HBoxContainer" parent="Columns/Main/Rows/Bar/Toolbar/Actions"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Plus" type="Button" parent="Columns/Main/Rows/Bar/Toolbar/Actions/Row"]
+layout_mode = 2
+tooltip_text = "New note"
+focus_mode = 0
+theme_type_variation = &"FlatButton"
+
+[node name="Share" type="Button" parent="Columns/Main/Rows/Bar/Toolbar/Actions/Row"]
+layout_mode = 2
+tooltip_text = "Share"
+focus_mode = 0
+theme_type_variation = &"FlatButton"
+
+[node name="Trash" type="Button" parent="Columns/Main/Rows/Bar/Toolbar/Actions/Row"]
+layout_mode = 2
+tooltip_text = "Delete"
+focus_mode = 0
+theme_type_variation = &"FlatButton"
+
+[node name="Search" type="PanelContainer" parent="Columns/Main/Rows/Bar/Toolbar"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"SearchBox"
+
+[node name="Row" type="HBoxContainer" parent="Columns/Main/Rows/Bar/Toolbar/Search"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="Icon" type="TextureRect" parent="Columns/Main/Rows/Bar/Toolbar/Search/Row"]
+layout_mode = 2
+mouse_filter = 2
+stretch_mode = 3
+
+[node name="Field" type="LineEdit" parent="Columns/Main/Rows/Bar/Toolbar/Search/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"BareLineEdit"
+placeholder_text = "Search"
+
+[node name="Line" type="HSeparator" parent="Columns/Main/Rows"]
+layout_mode = 2
+
+[node name="Page" type="MarginContainer" parent="Columns/Main/Rows"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 24
+
+[node name="Column" type="VBoxContainer" parent="Columns/Main/Rows/Page"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Heading" type="Label" parent="Columns/Main/Rows/Page/Column"]
+layout_mode = 2
+theme_type_variation = &"HeaderMedium"
+text = "A sidebar and a toolbar"
+
+[node name="About" type="Label" parent="Columns/Main/Rows/Page/Column"]
+layout_mode = 2
+theme_type_variation = &"SecondaryLabel"
+text = "Two TitleBar nodes: one holds the window buttons above the sidebar, the other is the toolbar. Drag the window by any empty part of either."
+autowrap_mode = 3
+
+[node name="Dark" type="CheckButton" parent="Columns/Main/Rows/Page/Column"]
+layout_mode = 2
+size_flags_horizontal = 0
+text = "Dark mode"
+
+[node name="Buttons" type="HBoxContainer" parent="Columns/Main/Rows/Page/Column"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Primary" type="Button" parent="Columns/Main/Rows/Page/Column/Buttons"]
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+text = "Primary"
+
+[node name="Plain" type="Button" parent="Columns/Main/Rows/Page/Column/Buttons"]
+layout_mode = 2
+text = "Button"
+
+[node name="Check" type="CheckBox" parent="Columns/Main/Rows/Page/Column/Buttons"]
+layout_mode = 2
+button_pressed = true
+text = "Check box"
+
+[node name="Field" type="LineEdit" parent="Columns/Main/Rows/Page/Column"]
+layout_mode = 2
+placeholder_text = "Type here"
+
+[node name="Slider" type="HSlider" parent="Columns/Main/Rows/Page/Column"]
+layout_mode = 2
+value = 40.0

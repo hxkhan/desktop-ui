@@ -2,7 +2,7 @@ extends RefCounted
 ## Tiny construction helpers shared by the demo screens.
 
 const Glyphs := preload("res://tools/theme_gen/builder.gd")
-const GlassBackdrop := preload("res://glass/glass_backdrop.gd")
+const GlassBackdrop := preload("res://addons/desktop_ui/glass/glass_backdrop.gd")
 
 static var _tiles := {}
 

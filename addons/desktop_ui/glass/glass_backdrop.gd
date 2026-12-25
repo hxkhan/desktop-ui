@@ -10,11 +10,11 @@ extends ColorRect
 ## Themes cannot carry shaders, so this is the one piece of the glass look that
 ## lives outside the .tres files.
 
-const GLASS_SHADER := preload("res://glass/glass.gdshader")
+const GLASS_SHADER := preload("res://addons/desktop_ui/glass/glass.gdshader")
 
 
 static func attach(panel: Control, blur: float = 3.5, saturation: float = 1.3) -> ColorRect:
-	var backdrop: ColorRect = load("res://glass/glass_backdrop.gd").new()
+	var backdrop: ColorRect = load("res://addons/desktop_ui/glass/glass_backdrop.gd").new()
 	var mat := ShaderMaterial.new()
 	mat.shader = GLASS_SHADER
 	mat.set_shader_parameter("blur", blur)

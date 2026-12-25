@@ -119,12 +119,12 @@ static func theme() -> Theme:
 ## changed this is the saved .tres; otherwise it is built now, once.
 static func theme_for(id: String) -> Theme:
 	if accent == null and bigger == 0:
-		return _ready_theme(load("res://themes/%s.tres" % id))
+		return _ready_theme(load("res://addons/desktop_ui/themes/%s.tres" % id))
 	var key := "%s|%s|%d" % [id, (accent as Color).to_html() if accent != null else "", bigger]
 	if not _built.has(key):
 		var spec := Specs.by_id(id, accent, bigger)
 		if spec.is_empty():
-			return _ready_theme(load("res://themes/%s.tres" % id))
+			return _ready_theme(load("res://addons/desktop_ui/themes/%s.tres" % id))
 		_built[key] = Builder.new().build(spec)
 	return _ready_theme(_built[key])
 

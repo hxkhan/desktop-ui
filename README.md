@@ -10,11 +10,11 @@ them while they run.
 
 | Theme | Files | Look |
 | --- | --- | --- |
-| **macOS 27** | `themes/macos27_light.tres`, `themes/macos27_dark.tres` | macOS 27 "Golden Gate": capsule controls, glass toolbar buttons, edge-to-edge sidebar, 13px type |
-| **Windows 11** | `themes/fluent_light.tres`, `themes/fluent_dark.tres` | Fluent 2 / WinUI 3: Mica window, 4px corners, bordered controls, accent underlines, system Segoe UI font |
-| **Cupertino** | `themes/cupertino_light.tres`, `themes/cupertino_dark.tres` | The original theme of this project: iOS / iPadOS flavoured controls with white bordered buttons and 8px corners |
-| **Adwaita** | `themes/adwaita_light.tres`, `themes/adwaita_dark.tres` | GNOME (libadwaita): flat controls filled with a tenth of the text colour, 9px corners, bold button labels, borderless cards |
-| **Material 3** | `themes/material_light.tres`, `themes/material_dark.tres` | Android / ChromeOS, baseline purple: fully rounded tonal buttons, outlined text fields, underlined tabs, tinted surfaces, at compact density |
+| **macOS 27** | `addons/desktop_ui/themes/macos27_light.tres`, `addons/desktop_ui/themes/macos27_dark.tres` | macOS 27 "Golden Gate": capsule controls, glass toolbar buttons, edge-to-edge sidebar, 13px type |
+| **Windows 11** | `addons/desktop_ui/themes/fluent_light.tres`, `addons/desktop_ui/themes/fluent_dark.tres` | Fluent 2 / WinUI 3: Mica window, 4px corners, bordered controls, accent underlines, system Segoe UI font |
+| **Cupertino** | `addons/desktop_ui/themes/cupertino_light.tres`, `addons/desktop_ui/themes/cupertino_dark.tres` | The original theme of this project: iOS / iPadOS flavoured controls with white bordered buttons and 8px corners |
+| **Adwaita** | `addons/desktop_ui/themes/adwaita_light.tres`, `addons/desktop_ui/themes/adwaita_dark.tres` | GNOME (libadwaita): flat controls filled with a tenth of the text colour, 9px corners, bold button labels, borderless cards |
+| **Material 3** | `addons/desktop_ui/themes/material_light.tres`, `addons/desktop_ui/themes/material_dark.tres` | Android / ChromeOS, baseline purple: fully rounded tonal buttons, outlined text fields, underlined tabs, tinted surfaces, at compact density |
 
 ![macOS 27 settings](screenshots/macos27_light_settings.png)
 ![macOS 27 files](screenshots/macos27_light_files.png)
@@ -35,12 +35,27 @@ them while they run.
 
 ## Using a theme
 
-Copy a `.tres` from `themes/` into your project (every theme but Windows 11
-also needs the two Inter font files in `fonts/`, at the same path; Windows 11
-uses the system font)
-and assign it to a `Control`'s `theme` property (or set it as the project theme
-under *Project Settings > GUI > Theme > Custom*). Icons are embedded in the
-theme as SVG, so they stay sharp at any scale.
+Everything a project needs is in one folder, `addons/desktop_ui/`: the themes,
+the Inter font they are set in, the title bar and the glass backdrop. Copy
+that folder into your project at the same path. There is no plugin to enable.
+
+1. Assign a theme from `addons/desktop_ui/themes/` to a `Control`'s `theme`
+   property, or set it as the project theme under
+   *Project Settings > GUI > Theme > Custom*.
+2. For a window with its own title bar, add a `TitleBar` node at the top (see
+   [Title bar](#title-bar)).
+
+Two example windows are made this way, in the editor and with a few lines of
+script each:
+
+| Example | What it shows |
+| --- | --- |
+| `examples/minimal/minimal.tscn` | Windows style: a theme on the root, one `TitleBar` with a search field and a dark-mode switch by the window buttons, a sidebar and a few controls |
+| `examples/sidebar/sidebar.tscn` | macOS style: a full-height sidebar with the window buttons above it and a toolbar beside it, each a `TitleBar`, with icons taken from the theme |
+
+Run one with `godot --path . --scene examples/minimal/minimal.tscn`.
+
+Icons are embedded in the themes as SVG, so they stay sharp at any scale.
 
 Besides the built-in controls, the themes define these type variations
 (set them through `theme_type_variation`):
@@ -66,44 +81,60 @@ Notes:
 ### Title bar
 
 A window that draws its own title bar (tabs or a toolbar where the title
-would be) uses one control for it, `native/title_bar.gd`. Copy the `native/`
-folder into your project and put the bar at the top of the window:
+would be) uses one control for it, `TitleBar`
+(`addons/desktop_ui/native/title_bar.gd`).
+
+In the editor, add a **TitleBar** node at the top of the window, set its
+**Title** and **Buttons** in the inspector and give it your own controls as
+children: they sit between the title and the window buttons. The editor shows
+the bar with its buttons drawn. Put it inside a `MarginContainer` for space
+around it; the margins then belong to the bar.
+
+In code:
 
 ```gdscript
-const TitleBar := preload("res://native/title_bar.gd")
-
 var bar := TitleBar.new()
 bar.title = "My app"
 bar.buttons = TitleBar.Buttons.WINDOWS  # or MAC, or NONE for a plain toolbar
-bar.add_child(search_field)             # your controls sit between title and buttons
+bar.add_child(search_field)
 add_child(bar.padded(8, 4, 0, 4))       # or add_child(bar), without margins
 ```
+
+| Property | What it does |
+| --- | --- |
+| `title`, `icon` | The window's name and a small picture before it |
+| `buttons` | `WINDOWS` (minimise, maximise, close on the right), `MAC` (close, minimise, zoom on the left) or `NONE` |
+| `lead` | Space before the first thing in the bar |
+| `title_variation` | The title label's theme type, if not the layout's usual one |
+| `controls_at_end` | Puts your controls by the window buttons rather than next to the title (Windows layout) |
+| `mock` | Draws the title and buttons without acting on a window, for a mock-up |
+| `own_frame` | Gives the window a frame of its own if it has none (on by default) |
 
 It behaves the same everywhere it is used:
 
 - A press on any part of the bar that isn't a control you can use moves the
   window: the title, the icon, gaps, labels, the panel behind a group of
-  buttons, the margins given to `padded`, the empty end of a `MenuBar` or a
-  `TabBar`. Buttons, fields and tabs in the bar work as usual.
+  buttons, the margins around it, the empty end of a `MenuBar` or a `TabBar`.
+  Buttons, fields and tabs in the bar work as usual.
 - A double-click on such a part maximises the window, a right-click opens the
   window menu.
 - On Windows the window gets a frame of its own the first time a bar is shown
-  in it (`native/window_chrome.gd`): borderless, with resizing from the
-  edges, snapping, the snap layouts over maximise and rounded corners, as on
-  a native window. Nothing else has to be set up.
+  in it (`addons/desktop_ui/native/window_chrome.gd`): borderless, with
+  resizing from the edges, snapping, the snap layouts over maximise and
+  rounded corners, as on a native window. Nothing else has to be set up.
 - Where the system draws the window's frame (other systems, a window inside
   the editor) the bar leaves out the title and the window buttons, which the
   system already shows, and keeps your controls.
 
 A toolbar that isn't a `TitleBar` can be given the same behaviour with
-`Frame.of(self).add_bar(toolbar)`. `tools/test_title_bar.gd` sweeps the top of
-every window in this project, in both layouts, and fails on any empty point
-that doesn't move the window.
+`TitleBar.Frame.of(self).add_bar(toolbar)`. `tools/test_title_bar.gd` sweeps
+the top of every window in this project, the example included, in both
+layouts, and fails on any empty point that doesn't move the window.
 
 ### Fonts
 
 Every theme but Windows 11 is set in [Inter](https://rsms.me/inter/),
-which is bundled in `fonts/` under the SIL Open Font License (`fonts/Inter-OFL.txt`).
+which is bundled in `fonts/` under the SIL Open Font License (`addons/desktop_ui/fonts/Inter-OFL.txt`).
 Apple's own San Francisco is not included: its licence doesn't allow it to be
 redistributed or embedded. GNOME's own font, Adwaita Sans, is Inter; Material's
 is Roboto, for which Inter stands in. To use another font, change `FONT_REGULAR` and
@@ -122,8 +153,8 @@ is Roboto, for which Inter stands in. To use another font, change `FONT_REGULAR`
 
 ## Glass
 
-Themes cannot carry shaders, so real blur lives in `glass/`. Call
-`GlassBackdrop.attach(panel)` (from `glass/glass_backdrop.gd`) on a panel with a
+Themes cannot carry shaders, so real blur lives in `addons/desktop_ui/glass/`. Call
+`GlassBackdrop.attach(panel)` (from `addons/desktop_ui/glass/glass_backdrop.gd`) on a panel with a
 translucent style, such as macOS 27's `SidebarPanel` or any theme's `GlassBar`,
 and it blurs what is behind it and follows the panel's size and corner radii.
 
@@ -158,7 +189,7 @@ title bar and the Windows theme that matches the system's light or dark mode,
 holds the selectors. It drives the showcase window, whose frame is the demo
 itself: the theme's window with a real title bar and real buttons where the
 OS style puts them, which resizes, maximises and snaps like any other window
-(`showcase/stage.gd`, using the frame in `native/window_chrome.gd`). A
+(`showcase/stage.gd`, using the frame in `addons/desktop_ui/native/window_chrome.gd`). A
 wallpaper fills that window behind everything so that glass has something to
 blur; it shows only through translucent panels. Closing either window ends
 the app.
@@ -293,12 +324,12 @@ ask first. The folder refreshes by itself when another program changes it.
 
 On Windows the explorer draws its own window frame, so the tabs sit in the
 title bar as they do in File Explorer (in the macOS layout: working traffic
-lights, and the toolbar moves the window). `native/window_frame.c`, a small
+lights, and the toolbar moves the window). `addons/desktop_ui/native/window_frame.c`, a small
 extension taken from Locus, tells Windows where that title bar is, so moving,
 snapping, double-click to maximise, the right-click window menu, edge resizing
 and the snap layouts over maximise all behave as on a native window. It also
 carries a drag of files out of the window. Rebuild
-it with `native/build.ps1` (needs Zig). Without the DLL the explorer falls back
+it with `addons/desktop_ui/native/build.ps1` (needs Zig). Without the DLL the explorer falls back
 to moving and resizing the window itself; `--native-frame` keeps the system
 title bar. Other platforms and the editor's embedded window keep theirs too.
 

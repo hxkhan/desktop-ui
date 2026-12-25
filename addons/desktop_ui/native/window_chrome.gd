@@ -1,3 +1,4 @@
+@tool
 extends Control
 ## A window's own frame on Windows, used instead of the native title bar so
 ## that tabs and toolbars can sit where the title bar would be. The explorer
@@ -21,7 +22,7 @@ extends Control
 const BUTTON_WIDTH := 46.0
 const EDGE := 5.0  # how far in from the edge resizing reaches
 const CORNER := 12.0
-const EXTENSION := "res://native/window_frame.gdextension"
+const EXTENSION := "res://addons/desktop_ui/native/window_frame.gdextension"
 # Window menu commands (WM_SYSCOMMAND values)
 const SC_MINIMIZE := 0xF020
 const SC_MAXIMIZE := 0xF030
@@ -62,7 +63,7 @@ static func of(node: Node, make: bool = true) -> Node:
 		return window.get_meta(META)
 	if not make or not wanted() or window.is_embedded():
 		return null
-	var frame: Control = load("res://native/window_chrome.gd").new()
+	var frame: Control = load("res://addons/desktop_ui/native/window_chrome.gd").new()
 	frame.min_window_size = window.min_size.max(Vector2i(240, 120))
 	window.set_meta(META, frame)
 	window.add_child.call_deferred(frame, false, Node.INTERNAL_MODE_BACK)
@@ -228,8 +229,10 @@ func _update() -> void:
 	var from := int(_drag.global_position.x * scale)
 	var to := int((_drag.global_position.x + _drag.size.x) * scale)
 	var button := int(BUTTON_WIDTH * scale) if is_instance_valid(_buttons) else 0
-	# The maximise button is the second of the three caption buttons.
-	ClassDB.class_call_static("NativeWindowFrame", "set_caption", _hwnd(), height, from, to, to + button, button, int(EDGE * scale))
+	# The maximise button is the second of the three caption buttons, which
+	# need not come straight after the empty stretch.
+	var first := int(_buttons.global_position.x * scale) if button > 0 else to
+	ClassDB.class_call_static("NativeWindowFrame", "set_caption", _hwnd(), height, from, to, first + button, button, int(EDGE * scale))
 	ClassDB.class_call_static("NativeWindowFrame", "set_rounded", _hwnd(), not maximized)
 
 

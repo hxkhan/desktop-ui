@@ -10,8 +10,7 @@ extends Control
 ## `--native-frame`, `--size=<W>x<H>`, `--shot=<file.png>`.
 
 const UI := preload("res://showcase/ui.gd")
-const Frame := preload("res://native/window_chrome.gd")
-const TitleBar := preload("res://native/title_bar.gd")
+const Frame := preload("res://addons/desktop_ui/native/window_chrome.gd")
 const Look := preload("res://apps/look.gd")
 const App := preload("res://apps/app.gd")
 const MockFrame := preload("res://apps/mock_frame.gd")

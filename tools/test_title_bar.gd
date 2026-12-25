@@ -7,8 +7,7 @@ extends SceneTree
 ##
 ## Needs a window (not --headless) and, for the window's own frame, Windows.
 
-const Frame := preload("res://native/window_chrome.gd")
-const TitleBar := preload("res://native/title_bar.gd")
+const Frame := preload("res://addons/desktop_ui/native/window_chrome.gd")
 const Look := preload("res://apps/look.gd")
 const Stage := preload("res://showcase/stage.gd")
 
@@ -112,6 +111,47 @@ func _run() -> void:
 			bar.frame.queue_free()
 		page.queue_free()
 		await frames(3)
+
+	# The example: a scene made in the editor, with a TitleBar node in it.
+	root.remove_meta(Frame.META)
+	var example: Control = load("res://examples/minimal/minimal.tscn").instantiate()
+	root.add_child(example)
+	await frames(8)
+	var node: TitleBar = example.get_node("Rows/Bar/TitleBar")
+	check("the example scene: the window got a frame of its own", node.frame != null and node.frame.is_inside_tree())
+	if node.frame:
+		await sweep("the example scene", node.frame)
+		var dark: Button = example.get_node("Rows/Bar/TitleBar/Dark")
+		dark.button_pressed = true
+		await frames(2)
+		check("the example scene: its switch changes the theme", example.theme.resource_path.ends_with("fluent_dark.tres"))
+		node.buttons = TitleBar.Buttons.MAC
+		await frames(4)
+		await sweep("the example scene, changed to macOS buttons while shown", node.frame)
+		node.frame.queue_free()
+	example.queue_free()
+	await frames(3)
+
+	# The macOS-style example: two title bars in one window.
+	root.remove_meta(Frame.META)
+	var mac: Control = load("res://examples/sidebar/sidebar.tscn").instantiate()
+	root.add_child(mac)
+	await frames(8)
+	var lights: TitleBar = mac.get_node("Columns/Side/Rows/Bar/WindowButtons")
+	var toolbar: TitleBar = mac.get_node("Columns/Main/Rows/Bar/Toolbar")
+	check("the sidebar example: both bars share the window's one frame", lights.frame != null and lights.frame == toolbar.frame)
+	if lights.frame:
+		await sweep("the sidebar example", lights.frame)
+		var plus: Button = toolbar.get_node("Actions/Row/Plus")
+		check("the sidebar example: toolbar buttons have the theme's icons", plus.icon != null)
+		hover(plus.get_global_rect().get_center())
+		check("the sidebar example: a toolbar button is still a button", not lights.frame.moves_window(plus.get_global_rect().get_center()))
+		var gap: Vector2 = toolbar.get_node("Actions").get_global_rect().position + Vector2(-30, 8)
+		hover(gap)
+		check("the sidebar example: the title beside the buttons moves the window", lights.frame.moves_window(gap))
+		lights.frame.queue_free()
+	mac.queue_free()
+	await frames(3)
 
 	print("\n%d passed, %d failed" % [passed, failed])
 	quit(1 if failed > 0 else 0)

@@ -1,7 +1,7 @@
 [gd_resource type="Theme" format=3]
 
-[ext_resource type="FontFile" path="res://fonts/Inter-Medium.ttf" id="1_tcjr1"]
-[ext_resource type="FontFile" path="res://fonts/Inter-Regular.ttf" id="2_cbd3y"]
+[ext_resource type="FontFile" path="res://addons/desktop_ui/fonts/Inter-Medium.ttf" id="1_tcjr1"]
+[ext_resource type="FontFile" path="res://addons/desktop_ui/fonts/Inter-Regular.ttf" id="2_cbd3y"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_sgj2t"]
 content_margin_left = 18.0

@@ -259,7 +259,7 @@ func _settings() -> void:
 	check("clicking a swatch sets the accent colour", Look.accent != null and (Look.accent as Color).is_equal_approx(Color(Settings.ACCENTS[3][0])), Look.accent)
 	check("the theme is rebuilt in that colour", settings.theme.get_stylebox("normal", "PrimaryButton").get_meta("bg", Color.BLACK).is_equal_approx(Look.accent) or _bg(settings.theme.get_stylebox("normal", "PrimaryButton")).is_equal_approx(Look.accent), _bg(settings.theme.get_stylebox("normal", "PrimaryButton")))
 	check("the calculator's = key is that colour too", calc.theme == settings.theme)
-	var base := (load("res://themes/%s.tres" % Look.theme_id()) as Theme).get_font_size("font_size", "Label")
+	var base := (load("res://addons/desktop_ui/themes/%s.tres" % Look.theme_id()) as Theme).get_font_size("font_size", "Label")
 	_row("Text size").find_children("", "TabBar", true, false)[0].current_tab = 2
 	await frames(6)
 	check("Text size: Large", Look.bigger == 2 and settings.theme.get_font_size("font_size", "Label") == base + 2, settings.theme.get_font_size("font_size", "Label"))
@@ -267,7 +267,7 @@ func _settings() -> void:
 	await click(_row("Reset appearance").find_children("", "Button", true, false)[0])
 	await frames(6)
 	check("Reset puts it all back", Look.accent == null and Look.bigger == 0 and Look.mode == "auto" and Look.family == Look.system_family())
-	check("an unchanged look uses the saved theme", settings.theme == load("res://themes/%s.tres" % Look.theme_id()))
+	check("an unchanged look uses the saved theme", settings.theme == load("res://addons/desktop_ui/themes/%s.tres" % Look.theme_id()))
 
 	# The other apps' options
 	calc.press("C")

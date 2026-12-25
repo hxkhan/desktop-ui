@@ -1,9 +1,9 @@
 extends RefCounted
 ## Design tokens for each generated theme. Edit values here, then run
-## tools/build_themes.gd to regenerate the .tres files in res://themes.
+## tools/build_themes.gd to regenerate the .tres files in res://addons/desktop_ui/themes.
 
-const FONT_REGULAR := "res://fonts/Inter-Regular.ttf"
-const FONT_MEDIUM := "res://fonts/Inter-Medium.ttf"
+const FONT_REGULAR := "res://addons/desktop_ui/fonts/Inter-Regular.ttf"
+const FONT_MEDIUM := "res://addons/desktop_ui/fonts/Inter-Medium.ttf"
 
 
 static func all() -> Array:
