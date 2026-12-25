@@ -9,6 +9,7 @@ extends Control
 
 const UI := preload("res://showcase/ui.gd")
 const Frame := preload("res://native/window_chrome.gd")
+const TitleBar := preload("res://native/title_bar.gd")
 const Look := preload("res://apps/look.gd")
 const TrafficLights := preload("res://showcase/traffic_lights.gd")
 const CaptionButtons := preload("res://showcase/caption_buttons.gd")
@@ -46,7 +47,6 @@ var win := false
 var _wallpaper: ColorRect
 var _frame: Frame
 var _content: Control
-var _anchor: Control  # tells the frame how tall that bar is
 
 
 func _ready() -> void:
@@ -62,10 +62,6 @@ func _ready() -> void:
 		_frame = Frame.new()
 		_frame.close_pressed.connect(close_pressed.emit)
 		add_child(_frame)
-		_anchor = Control.new()
-		_anchor.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_anchor.size = Vector2(0, MAC_BAR)
-		add_child(_anchor)
 	rebuild()
 
 
@@ -205,19 +201,16 @@ func rebuild() -> void:
 	if win:
 		# Windows: a title bar row above the content, with the window buttons.
 		# A screen may supply its own title bar content, such as a tab strip.
-		var lead: Array = [ctx.title] if ctx.has("title") else [
-			UI.spacer(Vector2(14, 0)),
-			UI.icon_rect(UI.tile("grid", theme.get_color("font_color", "LinkButton"), 16)),
-			UI.center_v(UI.label(SCREENS[screen_index].name, "CaptionLabel")),
-		]
-		var title: HBoxContainer
-		if _frame:
-			var drag := _frame.new_drag_area()
-			var buttons := _frame.new_caption_buttons()
-			title = UI.hbox(lead + [drag, buttons], 8)
-			_frame.track(title, drag, buttons)
+		var title := TitleBar.new()
+		title.buttons = TitleBar.Buttons.WINDOWS
+		title.mock = _frame == null
+		title.own_frame = false
+		if ctx.has("title"):
+			title.add_child(ctx.title)
 		else:
-			title = UI.hbox(lead + [UI.spacer(), CaptionButtons.new()], 8)
+			title.lead = 14
+			title.icon = UI.tile("grid", theme.get_color("font_color", "LinkButton"), 16)
+			title.title = SCREENS[screen_index].name
 		screen.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		window = UI.glass(theme, "WindowFrame", UI.vbox([title, screen], 0), 6.0, 1.1)
 	else:
@@ -227,10 +220,6 @@ func rebuild() -> void:
 		window.sort_children.connect(func() -> void:
 			lights.position = Vector2(19, 19)
 			lights.size = lights.custom_minimum_size)
-		if _frame:
-			# No strip to hand to Windows here: toolbars reach the top edge.
-			# The frame moves the window for presses on empty parts of it.
-			_frame.track(_anchor, _anchor)
 	# The system draws this window's corners, border and shadow, so the
 	# theme's window panel is reduced to its fill.
 	var style := theme.get_stylebox("panel", "WindowFrame")

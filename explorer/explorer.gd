@@ -12,6 +12,7 @@ const FS := preload("res://explorer/fs.gd")
 const Job := preload("res://explorer/job.gd")
 const Thumbs := preload("res://explorer/thumbs.gd")
 const Chrome := preload("res://native/window_chrome.gd")
+const TitleBar := preload("res://native/title_bar.gd")
 const TabStrip := preload("res://explorer/tab_strip.gd")
 const Properties := preload("res://explorer/properties.gd")
 const SysClip := preload("res://explorer/sys_clipboard.gd")
@@ -435,15 +436,13 @@ func _build_win(search: Control) -> Control:
 	], 0))
 	# The tab strip is the title bar: tabs, then empty space that moves the
 	# window, then the window buttons.
-	var top: Control
+	var top := TitleBar.new()
+	top.buttons = TitleBar.Buttons.WINDOWS
+	top.own_frame = false
+	top.add_theme_constant_override("separation", 0)
+	top.add_child(UI.margin(_tab_row, 8, 8, 0, 0))
 	if _chrome:
-		var drag := _chrome.new_drag_area()
-		var buttons := _chrome.new_caption_buttons()
-		top = UI.hbox([UI.margin(_tab_row, 8, 8, 0, 0), drag, buttons], 0)
-		_chrome.track(top, drag, buttons)
 		_chrome.bar_drag = 0.0
-	else:
-		top = UI.margin(UI.hbox([_tab_row, UI.spacer()], 0), 8, 8, 8, 0)
 	return UI.vbox([top, bar, HSeparator.new(), UI.expand(layer, true, true)], 0)
 
 
@@ -482,8 +481,9 @@ func _build_mac(search: Control) -> Control:
 		_chrome.track(toolbar_box, gap)
 		# The rest of the top, around the buttons and above the sidebar, too.
 		_chrome.bar_drag = 52.0
-		var lights := UI.hbox([_chrome.new_traffic_lights(), _chrome.new_drag_area()], 0)
-		side_content = UI.vbox([UI.margin(lights, 10, 10, 0, 8), UI.expand(_places, true, true)], 0)
+		var lights := UI.margin(UI.hbox([_chrome.new_traffic_lights(), UI.spacer()], 0), 10, 10, 0, 8)
+		_chrome.add_bar(lights)
+		side_content = UI.vbox([lights, UI.expand(_places, true, true)], 0)
 	var side := UI.panel("SidebarPanel", side_content)
 	return UI.hbox([side, UI.expand(UI.panel("DetailPanel", main))], 0)
 

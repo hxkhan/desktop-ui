@@ -11,6 +11,7 @@ extends Control
 
 const UI := preload("res://showcase/ui.gd")
 const Frame := preload("res://native/window_chrome.gd")
+const TitleBar := preload("res://native/title_bar.gd")
 const Look := preload("res://apps/look.gd")
 const App := preload("res://apps/app.gd")
 const MockFrame := preload("res://apps/mock_frame.gd")
@@ -46,7 +47,6 @@ var args := {}
 var win := true
 var _frame: Node  # the window frame, or its stand-in
 var _shell: Control
-var _anchor: Control
 
 
 func _ready() -> void:
@@ -84,10 +84,6 @@ func _ready() -> void:
 		_frame = Frame.new()
 		_frame.close_pressed.connect(close)
 		add_child(_frame)
-		_anchor = Control.new()
-		_anchor.mouse_filter = MOUSE_FILTER_IGNORE
-		_anchor.size = Vector2(0, MAC_BAR)
-		add_child(_anchor)
 	window.min_size = min_size
 	if not hosted and window.mode == Window.MODE_WINDOWED and not Engine.is_embedded_in_editor():
 		var area := DisplayServer.screen_get_usable_rect(window.current_screen)
@@ -140,16 +136,14 @@ func rebuild() -> void:
 	if _frame and win and not win_title_bar:
 		_frame.bar_drag = 0.0
 	elif _frame and win:
-		var drag: Control = _frame.new_drag_area()
-		var buttons: Control = _frame.new_caption_buttons()
-		var bar := UI.hbox([
-			UI.spacer(Vector2(14, 0)),
-			UI.icon_rect(UI.tile(app_glyph, theme.get_color("font_color", "LinkButton"), 16)),
-			UI.center_v(UI.label(app_title, "CaptionLabel")),
-			drag, buttons,
-		], 8)
+		var bar := TitleBar.new()
+		bar.buttons = TitleBar.Buttons.WINDOWS
+		bar.mock = embedded
+		bar.own_frame = false
+		bar.lead = 14
+		bar.icon = UI.tile(app_glyph, theme.get_color("font_color", "LinkButton"), 16)
+		bar.title = app_title
 		_frame.bar_drag = 0.0
-		_frame.track(bar, drag, buttons)
 		rows.push_front(bar)
 	elif _frame:
 		lights = _frame.new_traffic_lights()
@@ -160,10 +154,9 @@ func rebuild() -> void:
 			name.custom_minimum_size = Vector2(0, MAC_BAR)
 			name.mouse_filter = MOUSE_FILTER_IGNORE
 			rows.push_front(name)
-		# No strip to hand to Windows here: a press on an empty part of the
-		# top of the window moves it.
+		# A press on an empty part of the top of the window moves it, and so
+		# does one on any title bar the app puts there itself.
 		_frame.bar_drag = MAC_BAR
-		_frame.track(_anchor, _anchor)
 	var shell: PanelContainer
 	if embedded:
 		# The theme's own window, over whatever the page shows behind it.

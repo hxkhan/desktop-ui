@@ -63,6 +63,43 @@ Notes:
   `Window` / dialog so its corners are not filled, and give a plain `Window` a
   `WindowBody` panel as background.
 
+### Title bar
+
+A window that draws its own title bar (tabs or a toolbar where the title
+would be) uses one control for it, `native/title_bar.gd`. Copy the `native/`
+folder into your project and put the bar at the top of the window:
+
+```gdscript
+const TitleBar := preload("res://native/title_bar.gd")
+
+var bar := TitleBar.new()
+bar.title = "My app"
+bar.buttons = TitleBar.Buttons.WINDOWS  # or MAC, or NONE for a plain toolbar
+bar.add_child(search_field)             # your controls sit between title and buttons
+add_child(bar.padded(8, 4, 0, 4))       # or add_child(bar), without margins
+```
+
+It behaves the same everywhere it is used:
+
+- A press on any part of the bar that isn't a control you can use moves the
+  window: the title, the icon, gaps, labels, the panel behind a group of
+  buttons, the margins given to `padded`, the empty end of a `MenuBar` or a
+  `TabBar`. Buttons, fields and tabs in the bar work as usual.
+- A double-click on such a part maximises the window, a right-click opens the
+  window menu.
+- On Windows the window gets a frame of its own the first time a bar is shown
+  in it (`native/window_chrome.gd`): borderless, with resizing from the
+  edges, snapping, the snap layouts over maximise and rounded corners, as on
+  a native window. Nothing else has to be set up.
+- Where the system draws the window's frame (other systems, a window inside
+  the editor) the bar leaves out the title and the window buttons, which the
+  system already shows, and keeps your controls.
+
+A toolbar that isn't a `TitleBar` can be given the same behaviour with
+`Frame.of(self).add_bar(toolbar)`. `tools/test_title_bar.gd` sweeps the top of
+every window in this project, in both layouts, and fails on any empty point
+that doesn't move the window.
+
 ### Fonts
 
 Every theme but Windows 11 is set in [Inter](https://rsms.me/inter/),

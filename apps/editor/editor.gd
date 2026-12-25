@@ -69,7 +69,7 @@ var _closed := false
 var _host: Control
 var _tab_strip: TabStrip  # Windows layout
 var _tab_bar: TabBar  # macOS layout
-var _title: Label
+var _title: Control  # the macOS layout's toolbar, a TitleBar
 var _find_bar: Control
 var _find_field: LineEdit
 var _replace_field: LineEdit
@@ -585,14 +585,13 @@ func build(ctx: Dictionary) -> Control:
 	page.size_flags_vertical = SIZE_EXPAND_FILL
 	var body: Control
 	if ctx.win:
-		var top: Control
-		if ctx.frame:
-			var drag: Control = ctx.frame.new_drag_area()
-			var buttons: Control = ctx.frame.new_caption_buttons()
-			top = UI.hbox([UI.margin(tabs, 8, 8, 0, 0), drag, buttons], 0)
-			ctx.frame.track(top, drag, buttons)
-		else:
-			top = UI.margin(UI.hbox([tabs, UI.spacer()], 0), 8, 8, 8, 0)
+		# The tab strip is the title bar.
+		var top := TitleBar.new()
+		top.buttons = TitleBar.Buttons.WINDOWS
+		top.mock = embedded
+		top.own_frame = false
+		top.add_theme_constant_override("separation", 0)
+		top.add_child(UI.margin(tabs, 8, 8, 0, 0))
 		var menus := UI.hbox([
 			_menu("File", _file_menu), _menu("Edit", _edit_menu), _menu("View", _view_menu), UI.spacer(),
 			_tool("search", "Find (Ctrl+F)", show_find.bind(false)), _tool("gear", "Settings", open_settings),
@@ -603,11 +602,13 @@ func build(ctx: Dictionary) -> Control:
 		bar.add_child(UI.margin(menus, 8, 3, 8, 3))
 		body = UI.vbox([top, bar, HSeparator.new(), page], 0)
 	else:
-		_title = UI.label("", "SectionLabel")
-		_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		_title.custom_minimum_size = Vector2(60, 0)
-		_title.size_flags_horizontal = SIZE_EXPAND_FILL
-		_title.mouse_filter = MOUSE_FILTER_IGNORE
+		# The toolbar is the title bar; the window's buttons sit over its start.
+		_title = TitleBar.new()
+		_title.buttons = TitleBar.Buttons.NONE
+		_title.mock = embedded
+		_title.own_frame = false
+		_title.lead = 70 if ctx.inset > 0 else 0
+		_title.add_theme_constant_override("separation", 10)
 		var files := UI.panel("GlassPanel", UI.hbox([
 			_tool("plus", "New tab (Cmd+T)", new_doc), _tool("folder", "Open (Cmd+O)", ask_open), _tool("save", "Save (Cmd+S)", save.bind(-1, Callable())),
 		], 0))
@@ -615,12 +616,12 @@ func build(ctx: Dictionary) -> Control:
 		more_button.icon = UI.icon(theme, "ellipsis", "Icons")
 		more_button.tooltip_text = "More"
 		var more := UI.panel("GlassPanel", UI.hbox([_tool("search", "Find (Cmd+F)", show_find.bind(false)), more_button], 0))
-		var toolbar := UI.hbox([UI.spacer(Vector2(62 if ctx.inset > 0 else 0, 0)), _title, files, more], 10)
-		toolbar.get_child(0).size_flags_horizontal = SIZE_SHRINK_BEGIN
+		_title.add_child(files)
+		_title.add_child(more)
 		# Tabs appear once there is more than one, as in TextEdit.
 		var tab_row := UI.margin(UI.hbox([tabs, _tool("plus", "New tab (Cmd+T)", new_doc)], 4), 12, 0, 12, 6)
 		tab_row.visible = docs.size() > 1
-		body = UI.vbox([UI.margin(toolbar, 14, 10, 14, 9), tab_row, HSeparator.new(), page], 0)
+		body = UI.vbox([_title.padded(14, 10, 14, 9), tab_row, HSeparator.new(), page], 0)
 	return body
 
 
@@ -675,7 +676,7 @@ func _show_titles() -> void:
 	if not embedded:
 		get_window().title = "%s – %s" % [d.name, app_title]
 	if is_instance_valid(_title):
-		_title.text = d.name + (" — Edited" if d.dirty() else "")
+		_title.title = d.name + (" — Edited" if d.dirty() else "")
 
 
 func _on_text_changed(d: Doc) -> void:

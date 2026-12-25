@@ -8,8 +8,15 @@ extends Control
 ## strip of the window is the title bar and where the maximise button is, and
 ## handles them as on a native window: dragging, snapping, double-click, the
 ## right-click window menu, resizing from the edges and the snap layouts over
-## maximise. Without it, drag areas move the window themselves and thin strips
-## along the edges resize it.
+## maximise. Without it, thin strips along the edges resize it.
+##
+## What moves the window is one rule, the same in every layout: a press inside
+## a title bar on anything that isn't a control you can use (a gap, a panel, a
+## label, an icon) moves the window; a double-click there maximises it and a
+## right-click opens the window menu. A title bar is any control named with
+## `add_bar`: use title_bar.gd, which does that itself and brings the window
+## buttons, or name a toolbar of your own. A layout with no bar at all can
+## have the top of the window behave as one, with `bar_drag`.
 
 const BUTTON_WIDTH := 46.0
 const EDGE := 5.0  # how far in from the edge resizing reaches
@@ -20,6 +27,8 @@ const SC_MINIMIZE := 0xF020
 const SC_MAXIMIZE := 0xF030
 const SC_CLOSE := 0xF060
 const SC_RESTORE := 0xF120
+## Where a window keeps its frame, for a title bar to find (see `of`).
+const META := &"desktop_ui_window_frame"
 
 ## The close button, or Close in the window menu. The owner closes the window.
 signal close_pressed
@@ -36,8 +45,28 @@ var _buttons: CaptionButtons
 ## edge: within this many pixels of the top, a press on anything that isn't a
 ## control you can use (a panel, a label, a gap) moves the window. 0 for off.
 var bar_drag := 0.0
+## The smallest the window can be made, until its owner says otherwise.
+var min_window_size := Vector2i(760, 440)
 var _mover: Control  # a DragArea of its own, to do the moving
 var _bar_held := false  # such a press is being followed
+var _bars: Array[Control] = []  # every control named as a title bar
+static var _handles_mouse := {}  # script -> whether it has a _gui_input
+
+
+## The frame of the window a node is in, or null when the system draws that
+## window's frame. A window that should have one of its own gets it here.
+## With `make` off, only a frame the window already has is given.
+static func of(node: Node, make: bool = true) -> Node:
+	var window := node.get_window()
+	if window.has_meta(META) and is_instance_valid(window.get_meta(META)):
+		return window.get_meta(META)
+	if not make or not wanted() or window.is_embedded():
+		return null
+	var frame: Control = load("res://native/window_chrome.gd").new()
+	frame.min_window_size = window.min_size.max(Vector2i(240, 120))
+	window.set_meta(META, frame)
+	window.add_child.call_deferred(frame, false, Node.INTERNAL_MODE_BACK)
+	return frame
 
 
 ## Whether this window should draw its own frame: on Windows, in a window of
@@ -53,8 +82,9 @@ func _init() -> void:
 
 func _ready() -> void:
 	var window := get_window()
+	window.set_meta(META, self)
 	window.borderless = true
-	window.min_size = Vector2i(760, 440)
+	window.min_size = min_window_size
 	if not ClassDB.class_exists("NativeWindowFrame") and FileAccess.file_exists(EXTENSION):
 		GDExtensionManager.load_extension(EXTENSION)
 	native = ClassDB.class_exists("NativeWindowFrame") and _hwnd() != 0
@@ -67,6 +97,7 @@ func _ready() -> void:
 	_mover.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(_mover)
 	set_process(native)
+	_update.call_deferred()
 
 
 ## Seen before the controls see it: a theme's panels take presses themselves,
@@ -75,24 +106,78 @@ func _input(event: InputEvent) -> void:
 	var button := event as InputEventMouseButton
 	if button and button.button_index == MOUSE_BUTTON_LEFT:
 		if button.pressed:
-			_bar_held = bar_drag > 0 and button.position.y <= bar_drag and _is_passive(get_viewport().gui_get_hovered_control())
+			_bar_held = moves_window(button.position)
 		if not _bar_held:
 			return
 		_mover._gui_input(event)
 		get_viewport().set_input_as_handled()
 		if not button.pressed:
 			_bar_held = false
+	elif button and button.button_index == MOUSE_BUTTON_RIGHT and not button.pressed and moves_window(button.position):
+		_mover._gui_input(event)
+		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseMotion and _bar_held:
 		_mover._gui_input(event)
 
 
-## True for a control that does nothing when pressed.
-func _is_passive(control: Control) -> bool:
+## Names a control as a title bar: presses on its empty parts move the window.
+## Any number can be named; one that is freed is forgotten.
+func add_bar(bar: Control) -> void:
+	if not bar in _bars:
+		_bars.append(bar)
+
+
+## Whether a press at a point in the window moves it: inside a title bar (or
+## the top strip, see `bar_drag`) and on nothing that can be used.
+func moves_window(at: Vector2) -> bool:
+	var under := get_viewport().gui_get_hovered_control()
+	if not is_passive(under) and not _on_empty_end(under, at):
+		return false
+	if bar_drag > 0 and at.y <= bar_drag:
+		return true
+	_bars = _bars.filter(func(b: Control) -> bool: return is_instance_valid(b))
+	for bar in _bars:
+		if bar.is_visible_in_tree() and bar.get_global_rect().has_point(at) and (under == null or under == bar or bar.is_ancestor_of(under)):
+			return true
+	return false
+
+
+## True at the part of a menu bar or a row of tabs past its last item, which
+## is as empty as a gap.
+func _on_empty_end(control: Control, at: Vector2) -> bool:
+	var local := control.get_global_transform().affine_inverse() * at
+	if control is MenuBar:
+		var used: float = control.get_minimum_size().x
+		return local.x < control.size.x - used if control.is_layout_rtl() else local.x > used
+	if control is TabBar:
+		return control.get_tab_idx_at_point(local) < 0 and not control.gui_input.get_connections().size() > 0
+	return false
+
+
+## True for a control that does nothing when pressed: anything but the
+## controls made to be used, and those that handle the mouse themselves.
+static func is_passive(control: Control) -> bool:
 	if control == null:
 		return true
-	if control is TabContainer or control is SplitContainer or control is DragArea:
+	if control is BaseButton or control is LineEdit or control is TextEdit or control is Range or control is TabBar \
+			or control is TabContainer or control is SplitContainer or control is Tree or control is ItemList \
+			or control is MenuBar or control is GraphEdit or control is RichTextLabel or control is ColorPicker:
 		return false
-	return control is Container or control is Panel or control is Label or control is TextureRect or control is ColorRect
+	if not control.gui_input.get_connections().is_empty():
+		return false
+	var script: Script = control.get_script()
+	if script == null:
+		return true
+	if not _handles_mouse.has(script):
+		var found := false
+		var s := script
+		while s != null and not found:
+			for method in s.get_script_method_list():
+				if method.name == "_gui_input":
+					found = true
+			s = s.get_base_script()
+		_handles_mouse[script] = found
+	return not _handles_mouse[script]
 
 
 func _hwnd() -> int:
@@ -103,12 +188,23 @@ func _hwnd() -> int:
 ## empty stretch that moves the window, and `buttons` (optional) are the
 ## caption buttons directly to its right.
 func track(bar: Control, drag: Control, buttons: CaptionButtons = null) -> void:
+	add_bar(bar)
 	_bar = bar
 	_drag = drag
 	_buttons = buttons
 	if not drag.item_rect_changed.is_connected(_update):
 		drag.item_rect_changed.connect(_update)
 	_update.call_deferred()
+
+
+## Forgets a title bar named with `track` or `add_bar`, when it goes.
+func untrack(bar: Control) -> void:
+	_bars.erase(bar)
+	if _bar == bar:
+		_bar = null
+		_drag = null
+		_buttons = null
+		_update.call_deferred()
 
 
 func _update() -> void:
@@ -119,9 +215,15 @@ func _update() -> void:
 		_handles.visible = not maximized
 	if _buttons and is_instance_valid(_buttons):
 		_buttons.show_restore(maximized)
-	if not native or not is_instance_valid(_bar) or not is_instance_valid(_drag) or not _drag.is_inside_tree():
+	if not native:
 		return
 	var scale := get_window().content_scale_factor
+	if not is_instance_valid(_bar) or not is_instance_valid(_drag) or not _drag.is_inside_tree():
+		# No strip for Windows to handle: it keeps the frame (resizing, the
+		# rounded corners) and every press comes to this window.
+		ClassDB.class_call_static("NativeWindowFrame", "set_caption", _hwnd(), int(32 * scale), 0, 0, 0, 0, int(EDGE * scale))
+		ClassDB.class_call_static("NativeWindowFrame", "set_rounded", _hwnd(), not maximized)
+		return
 	var height := int((_bar.global_position.y + _bar.size.y) * scale)
 	var from := int(_drag.global_position.x * scale)
 	var to := int((_drag.global_position.x + _drag.size.x) * scale)
@@ -160,7 +262,17 @@ func minimize() -> void:
 
 
 func close() -> void:
-	close_pressed.emit()
+	if not close_pressed.get_connections().is_empty():
+		close_pressed.emit()
+		return
+	# Nobody asked to be told: do what the system's close button would.
+	var window := get_window()
+	if not window.close_requested.get_connections().is_empty():
+		window.close_requested.emit()
+	elif window == get_tree().root:
+		get_tree().quit()
+	else:
+		window.queue_free()
 
 
 ## True when the window fills its screen's work area (all but the taskbar),
@@ -266,9 +378,10 @@ func _on_handle_input(event: InputEvent, edge: DisplayServer.WindowResizeEdge) -
 		get_window().start_resize(edge)
 
 
-## An empty stretch of a toolbar that moves the window, as a title bar does:
-## drag to move, double-click to maximise, right-click for the window menu.
-## Where Windows handles the strip itself, it never sees the mouse.
+## An empty stretch that moves the window, as a title bar does: drag to move,
+## double-click to maximise, right-click for the window menu. A stretch like
+## this in a title bar is the one Windows is told about and handles itself.
+## Anywhere else it still moves the window when pressed.
 class DragArea extends Control:
 	var _chrome: Control
 	var _drag_from: Variant = null  # where a press on a maximised window started
