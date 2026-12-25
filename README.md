@@ -275,6 +275,9 @@ screen, but on the real filesystem.
 godot --path . res://explorer/explorer.tscn
 ```
 
+![File Explorer](screenshots/explorer_win.png)
+![File Explorer, icons with the preview pane](screenshots/explorer_mac.png)
+
 It starts in your home folder, in the layout and light or dark theme that match
 your system, and remembers what you change (theme, layout, view, sorting,
 pinned folders) in `user://explorer.cfg`.
